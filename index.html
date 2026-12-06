@@ -10,18 +10,18 @@
 <style>
 /* VOICE: спокойный, бытовой, как надписи на кухонных банках
    IDEA: эмалированная табличка на холодильнике + стикеры со сроками
-   PICTURE: сам список продуктов с цветными метками сроков
+   PICTURE: сами рабочие списки, крупные цифры таймера и калькулятора
    COLOUR/TYPE: эмалевый синий, белый кафель, томатный акцент; системный шрифт
-   LAYOUT: шапка-табличка, форма, список; на широком экране две колонки
-   Совместимо с Safari 12 (iOS 12): без clamp, light-dark, flex-gap, ?. и ?? */
+   LAYOUT: шапка-табличка с вкладками; на широком экране две колонки
+   Совместимо с Safari 12 (iOS 12): без clamp, light-dark, flex-gap, inset, ?. и ?? */
 :root{--bg:#f3f5f7;--card:#fff;--ink:#1b2530;--mute:#5d6b78;--line:#dde3e8;--blue:#1f4e79;--blue2:#e6eef6;--acc:#d9432a;--red:#c62f22;--org:#c76a00;--grn:#2f7d3a;--gry:#7a8590}
 :root[data-theme=dark]{--bg:#10161c;--card:#19222b;--ink:#e9eef2;--mute:#9aa7b3;--line:#2b3742;--blue:#2c6aa3;--blue2:#1d2c3a;--acc:#ff7a5c;--red:#ff6b5e;--org:#ffad4d;--grn:#6cc97a;--gry:#97a2ad}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10161c;--card:#19222b;--ink:#e9eef2;--mute:#9aa7b3;--line:#2b3742;--blue:#2c6aa3;--blue2:#1d2c3a;--acc:#ff7a5c;--red:#ff6b5e;--org:#ffad4d;--grn:#6cc97a;--gry:#97a2ad}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-appearance:none;border-radius:10px;border:1px solid var(--line);background:var(--card);min-height:44px;padding:0 14px}
-button:focus,input:focus,select:focus{outline:3px solid var(--acc);outline-offset:1px}
+button:focus,input:focus,select:focus,textarea:focus{outline:3px solid var(--acc);outline-offset:1px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -34,14 +34,15 @@ button:focus,input:focus,select:focus{outline:3px solid var(--acc);outline-offse
 .sum div{margin:0 6px 12px;background:rgba(255,255,255,.12);border-radius:12px;padding:8px 14px;min-width:120px}
 .sum b{display:block;font-size:28px;line-height:1.1}
 .sum span{font-size:14px;opacity:.9}
-.tabs{display:flex;margin-top:4px}
-.tabs button{border:0;border-radius:12px 12px 0 0;background:transparent;color:#fff;font-weight:600;margin-right:6px;padding:0 20px;min-height:48px}
+.sum .tm{background:var(--acc);cursor:pointer}
+.tabs{display:flex;margin-top:4px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tabs button{border:0;border-radius:12px 12px 0 0;background:transparent;color:#fff;font-weight:600;margin-right:4px;padding:0 16px;min-height:48px;white-space:nowrap;-webkit-flex:none;flex:none}
 .tabs button.on{background:var(--bg);color:var(--ink)}
 </style>
 <header class="top">
   <h1>Что есть на кухне</h1>
   <div class="sum" id="sum"></div>
-  <nav class="tabs"><button id="tStock" class="on" type="button">Запасы</button><button id="tShop" type="button">Купить <span id="shopN"></span></button></nav>
+  <nav class="tabs" id="tabs"><button type="button" data-v="stock" class="on">Запасы</button><button type="button" data-v="shop">Купить <span id="shopN"></span></button><button type="button" data-v="rec">Рецепты</button><button type="button" data-v="tmr">Таймер</button><button type="button" data-v="calc">Калькулятор</button></nav>
 </header>
 
 <style>
@@ -52,16 +53,21 @@ main{max-width:1180px;margin:0 auto;padding:16px}
 @media (min-width:900px){.grid{display:-webkit-box;display:flex;-webkit-box-align:start;align-items:flex-start}.grid .side{width:360px;-webkit-flex:none;flex:none;margin-right:16px}.grid .wide{-webkit-flex:1;flex:1;min-width:0}}
 label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 input[type=text],input[type=number],input[type=date],select,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;font-size:17px;-webkit-appearance:none}
+textarea{min-height:120px;line-height:1.4}
 .row{display:flex}.row>*{-webkit-flex:1;flex:1;min-width:0}.row>*+*{margin-left:8px}
-.quick{display:flex;flex-wrap:wrap;margin:6px -3px 0}.quick button{margin:3px;min-height:38px;font-size:15px;padding:0 10px}
+.quick{display:flex;flex-wrap:wrap;margin:6px -3px 0}.quick button{margin:3px;min-height:40px;font-size:15px;padding:0 10px}
 .main-btn{width:100%;margin-top:14px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.acc{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .chips{display:flex;flex-wrap:wrap;margin:0 -4px 8px}
 .chips button{margin:4px;border-radius:22px;font-size:15px}
 .chips button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.empty{color:var(--mute);padding:20px 0;text-align:center}
+.view{display:none}.view.on{display:block}
+@media (min-width:900px){.grid.view.on{display:-webkit-box;display:flex}}
 </style>
 <main>
-<section id="vStock" class="grid">
+<section id="v-stock" class="grid view on">
   <div class="side">
     <form class="card" id="fAdd" autocomplete="off">
       <h2 id="fTitle">Добавить продукт</h2>
@@ -75,6 +81,7 @@ input[type=text],input[type=number],input[type=date],select,textarea{width:100%;
       </div>
       <label for="iExp">Годен до (можно не заполнять)</label>
       <input type="date" id="iExp">
+      <p class="note" id="expHint"></p>
       <div class="quick" id="quick"><button type="button" data-d="2">+2 дня</button><button type="button" data-d="5">+5 дней</button><button type="button" data-d="14">+2 нед.</button><button type="button" data-d="30">+1 мес.</button><button type="button" data-d="180">+6 мес.</button><button type="button" data-d="">без срока</button></div>
       <button class="main-btn" type="submit" id="bSave">Добавить</button>
       <button type="button" id="bCancel" style="width:100%;margin-top:8px;display:none">Отмена</button>
@@ -95,7 +102,7 @@ input[type=text],input[type=number],input[type=date],select,textarea{width:100%;
 .it:first-child{border-top:0}
 .tag{width:8px;align-self:stretch;border-radius:4px;margin-right:12px;background:var(--gry)}
 .nm{-webkit-flex:1;flex:1;min-width:150px}
-.nm b{display:block;font-size:18px;overflow-wrap:break-word;word-wrap:break-word}
+.nm b{display:block;font-size:18px;word-wrap:break-word;overflow-wrap:break-word}
 .nm small{color:var(--mute);font-size:14px}
 .st{font-size:14px;font-weight:700;white-space:nowrap;margin-right:10px}
 .qty{display:flex;-webkit-box-align:center;align-items:center;margin-right:8px}
@@ -105,14 +112,13 @@ input[type=text],input[type=number],input[type=date],select,textarea{width:100%;
 .r .tag{background:var(--red)}.r .st{color:var(--red)}
 .o .tag{background:var(--org)}.o .st{color:var(--org)}
 .g .tag{background:var(--grn)}.g .st{color:var(--grn)}
-.empty{color:var(--mute);padding:20px 0;text-align:center}
 @media (max-width:600px){.top h1{font-size:28px}.acts{width:100%;margin-top:8px;padding-left:20px}.acts button{-webkit-flex:1;flex:1}.acts button:first-child{margin-left:0}}
 </style>
 
-<section id="vShop" style="display:none">
+<section id="v-shop" class="view">
   <div class="card" style="max-width:720px;margin-left:auto;margin-right:auto">
     <h2>Список покупок</h2>
-    <form class="row" id="fShop" autocomplete="off"><input type="text" id="iShop" placeholder="Что купить?" required><button type="submit" style="-webkit-flex:none;flex:none;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700">Добавить</button></form>
+    <form class="row" id="fShop" autocomplete="off"><input type="text" id="iShop" placeholder="Что купить?" required><button type="submit" class="acc" style="-webkit-flex:none;flex:none">Добавить</button></form>
     <div id="shop" style="margin-top:10px"></div>
     <button type="button" id="bClear" style="margin-top:12px;display:none">Убрать отмеченные</button>
     <p class="note">Отметьте купленное и нажмите «В запасы», чтобы сразу записать продукт со сроком.</p>
@@ -123,29 +129,264 @@ input[type=text],input[type=number],input[type=date],select,textarea{width:100%;
 .sh{display:flex;-webkit-box-align:center;align-items:center;border-top:1px solid var(--line);padding:8px 0}
 .sh:first-child{border-top:0}
 .sh .ck{width:44px;height:44px;-webkit-flex:none;flex:none;padding:0;font-size:22px;margin-right:12px}
-.sh .t{-webkit-flex:1;flex:1;min-width:0;overflow-wrap:break-word;word-wrap:break-word}
+.sh .t{-webkit-flex:1;flex:1;min-width:0;word-wrap:break-word;overflow-wrap:break-word}
 .sh.done .t{text-decoration:line-through;color:var(--mute)}
 .sh.done .ck{background:var(--grn);border-color:var(--grn);color:#fff}
 .sh button+button{margin-left:6px}
+.rc{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:12px 4px}
+.rc:first-child{border-top:0}
+.rc b{display:block;font-size:18px}.rc small{color:var(--mute);font-size:14px}
+.rc.sel{background:var(--blue2);border-radius:10px}
+.rc .ok{color:var(--grn);font-weight:700}.rc .mi{color:var(--mute)}.rc .al{color:var(--org);font-weight:600}
+.chips button.alm{border-color:var(--org);color:var(--org);font-weight:600}
+.chips button.alm.on{background:var(--org);border-color:var(--org);color:#fff}
+.chips button.can{border-color:var(--grn);color:var(--grn);font-weight:600}
+.chips button.can.on{background:var(--grn);border-color:var(--grn);color:#fff}
+@media (min-width:700px){
+ #v-rec.view.on{display:-webkit-box;display:flex;-webkit-box-align:start;align-items:flex-start}
+ #rSide{width:300px;-webkit-flex:none;flex:none;margin-right:16px}
+ #rWide{-webkit-flex:1;flex:1;min-width:0;position:-webkit-sticky;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:16px}
+ #rWide .card{margin-bottom:0}
+}
+@media (min-width:900px){#rSide{width:360px}}
+.rv h2{font-size:28px;line-height:1.1;margin-bottom:6px}
+.meta{color:var(--mute);font-size:15px;margin-bottom:10px}
+.ing{list-style:none;padding:0;margin:0 0 10px}
+.ing li{display:flex;-webkit-box-align:center;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:18px}
+.ing li:first-child{border-top:0}
+.ing li span{-webkit-flex:1;flex:1}
+.ing em{font-style:normal;font-size:13px;font-weight:700;margin-left:8px;white-space:nowrap}
+.ing li.sub{font-weight:700;color:var(--blue);font-size:16px;padding-top:14px}
+[data-theme=dark] .ing li.sub{color:var(--mute)}
+.ssub{font-weight:700;color:var(--mute);margin:4px 0 8px;font-size:16px}
+.rnote{background:var(--blue2);border-radius:10px;padding:10px 14px;margin:4px 0 0;font-size:16px}
+.ing .y em{color:var(--grn)}.ing .n em{color:var(--org)}
+.steps{padding-left:26px;margin:0;font-size:19px;line-height:1.5}
+.steps li{margin-bottom:12px}
+.steps button{min-height:38px;font-size:15px;margin-left:6px;vertical-align:middle;background:var(--blue2);border-color:var(--blue2)}
+.sv{display:flex;-webkit-box-align:center;align-items:center;margin:4px 0 12px}
+.sv button{width:44px;padding:0;font-size:22px}.sv b{min-width:110px;text-align:center}
+.bar{display:flex;flex-wrap:wrap;margin:0 -4px 8px}.bar button{margin:4px}
+</style>
+<section id="v-rec" class="grid view">
+  <div class="side" id="rSide">
+    <div class="card">
+      <div id="rSoon"></div>
+      <input type="text" id="rFind" placeholder="Поиск рецепта или продукта">
+      <div class="chips" id="rChips" style="margin-top:10px"></div>
+      <div id="rList"></div>
+      <button type="button" class="main-btn" id="rNew">Новый рецепт</button>
+      <p class="note" id="rSample" style="display:none">Рецепты для примера — их можно удалить.</p>
+    </div>
+  </div>
+  <div class="wide" id="rWide">
+    <div class="card rv" id="rView"></div>
+    <form class="card" id="rForm" style="display:none" autocomplete="off">
+      <h2 id="rfTitle">Новый рецепт</h2>
+      <label for="rName">Название</label><input type="text" id="rName" required>
+      <div class="row">
+        <div><label for="rCat">Раздел</label><select id="rCat"></select></div>
+        <div><label for="rServ">Порций</label><input type="number" id="rServ" min="1" value="2" inputmode="numeric"></div>
+        <div><label for="rTime">Время, мин</label><input type="number" id="rTime" min="0" inputmode="numeric"></div>
+      </div>
+      <label for="rIng">Ингредиенты — по одному на строку</label>
+      <textarea id="rIng" placeholder="Творог — 400 г&#10;Яйцо — 1 шт&#10;Сахар — 2 ст.л."></textarea>
+      <label for="rNote">Заметка (необязательно)</label>
+      <input type="text" id="rNote" placeholder="Например, пропорции 1 к 1">
+      <label for="rSteps">Приготовление — каждый шаг с новой строки</label>
+      <textarea id="rSteps" style="min-height:180px" placeholder="Варить на слабом огне 15 мин."></textarea>
+      <p class="note">Если в шаге есть время («15 мин»), рядом появится кнопка запуска таймера. Количество пишите после тире — тогда оно пересчитается под нужное число порций. Строка с двоеточием в конце («Соус:») станет подзаголовком.</p>
+      <div class="row" style="margin-top:12px"><button type="button" id="rCancel">Отмена</button><button type="submit" class="acc">Сохранить</button></div>
+    </form>
+  </div>
+</section>
+
+<style>
+.tmn{font-size:64px;font-weight:700;line-height:1;text-align:center;font-variant-numeric:tabular-nums;margin:8px 0 14px;letter-spacing:1px}
+.tset{display:flex;-webkit-box-align:end;align-items:flex-end}
+.tset>div{-webkit-flex:1;flex:1}.tset>*+*{margin-left:8px}
+.tr{border-top:1px solid var(--line);padding:14px 0}
+.tr:first-child{border-top:0}
+.tr .hd{display:flex;-webkit-box-align:baseline;align-items:baseline}
+.tr .hd b{-webkit-flex:1;flex:1;font-size:18px;min-width:0;word-wrap:break-word}
+.tr .left{font-size:46px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.tr .pb{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0 10px}
+.tr .pb i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.tr .bt{display:flex}.tr .bt button{-webkit-flex:1;flex:1}.tr .bt button+button{margin-left:8px}
+.tr.ps .left{color:var(--mute)}
+.tr.dn .left{color:var(--red)}
+.alarm{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--acc);color:#fff;display:none;-webkit-box-orient:vertical;flex-direction:column;-webkit-box-align:center;align-items:center;-webkit-box-pack:center;justify-content:center;text-align:center;z-index:50;padding:24px;-webkit-animation:fl 1s infinite;animation:fl 1s infinite}
+.alarm b{font-size:48px;line-height:1.1;margin-bottom:10px}
+.alarm span{font-size:22px;margin-bottom:28px}
+.alarm button{min-height:64px;font-size:24px;padding:0 48px;background:#fff;color:var(--acc);border:0;font-weight:700;border-radius:16px}
+@-webkit-keyframes fl{50%{background:var(--red)}}@keyframes fl{50%{background:var(--red)}}
+</style>
+<section id="v-tmr" class="grid view">
+  <div class="side">
+    <form class="card" id="tForm" autocomplete="off">
+      <h2>Новый таймер</h2>
+      <div class="tmn" id="tPrev">10:00</div>
+      <div class="tset">
+        <div><label for="tMin">Минуты</label><input type="number" id="tMin" min="0" value="10" inputmode="numeric"></div>
+        <div><label for="tSec">Секунды</label><input type="number" id="tSec" min="0" max="59" value="0" inputmode="numeric"></div>
+      </div>
+      <label for="tName">Название (необязательно)</label>
+      <input type="text" id="tName" placeholder="Например, суп">
+      <div class="quick" id="tQuick"></div>
+      <button type="submit" class="main-btn">Запустить</button>
+      <p class="note">Таймеров может быть несколько. Не блокируйте экран: на iPad с iOS 12 страница засыпает вместе с ним. Звук не слышен, если включён беззвучный режим.</p>
+    </form>
+  </div>
+  <div class="wide">
+    <div class="card"><h2>Идут сейчас</h2><div id="tList"></div></div>
+  </div>
+</section>
+
+<style>
+.cd{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-align:right;margin-bottom:10px;min-height:96px}
+.cd .ex{color:var(--mute);font-size:18px;min-height:26px;word-wrap:break-word;overflow-wrap:break-word}
+.cd .rs{font-size:44px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;word-wrap:break-word;overflow-wrap:break-word}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:8px}
+.keys button{min-height:62px;font-size:26px;font-weight:600;padding:0}
+.keys .op{background:var(--blue2);border-color:var(--blue2)}
+.keys .eq{grid-row:span 2;background:var(--acc);border-color:var(--acc);color:#fff}
+.keys .z{grid-column:span 2}
+.cv .big{font-size:34px;font-weight:700;line-height:1.15;margin:12px 0 4px;word-wrap:break-word;overflow-wrap:break-word}
+table{width:100%;border-collapse:collapse;font-size:16px;margin-top:8px}
+td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:600;font-size:14px}
+td.n{text-align:right;white-space:nowrap;font-weight:600}
+.swap{-webkit-flex:none!important;flex:none!important;width:48px;padding:0;align-self:flex-end;font-size:20px}
+</style>
+<section id="v-calc" class="grid view">
+  <div class="side">
+    <div class="card">
+      <h2>Калькулятор</h2>
+      <div class="cd"><div class="ex" id="cEx"></div><div class="rs" id="cRs">0</div></div>
+      <div class="keys" id="keys">
+        <button type="button" class="op" data-k="C">C</button><button type="button" class="op" data-k="B">⌫</button><button type="button" class="op" data-k="/">÷</button><button type="button" class="op" data-k="*">×</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" class="op" data-k="-">−</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" class="op" data-k="+">+</button>
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" class="eq" data-k="=">=</button>
+        <button type="button" class="z" data-k="0">0</button><button type="button" data-k=".">,</button>
+      </div>
+    </div>
+  </div>
+  <div class="wide">
+    <div class="card cv">
+      <h2>Перевод мер</h2>
+      <div class="row">
+        <div><label for="uVal">Сколько</label><input type="number" id="uVal" value="1" step="any" inputmode="decimal"></div>
+        <div><label for="uFrom">Из</label><select id="uFrom"></select></div>
+        <button type="button" class="swap" id="uSwap" aria-label="Поменять местами">⇄</button>
+        <div><label for="uTo">В</label><select id="uTo"></select></div>
+      </div>
+      <label for="uProd">Продукт (нужен, чтобы переводить ложки и стаканы в граммы)</label>
+      <select id="uProd"></select>
+      <div class="big" id="uRes"></div>
+      <p class="note" id="uHint"></p>
+      <div id="uTable"></div>
+      <p class="note">Ложки и стаканы — без горки. Стакан — 250 мл, гранёный — 200 мл. Граммы для сыпучих продуктов приблизительные.</p>
+    </div>
+    <div class="card">
+      <h2>Температура духовки</h2>
+      <div class="row">
+        <div><label for="tC">°C</label><input type="number" id="tC" value="180" inputmode="decimal"></div>
+        <div><label for="tF">°F</label><input type="number" id="tF" value="356" inputmode="decimal"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.cook{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg);z-index:45;display:none;-webkit-box-orient:vertical;flex-direction:column;padding:16px 20px 20px}
+.ck-top{display:flex;-webkit-box-align:center;align-items:center}
+.ck-top b{-webkit-flex:1;flex:1;font-size:20px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ck-top span{background:var(--acc);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;margin:0 10px;font-variant-numeric:tabular-nums}
+.ck-top span:empty{display:none}
+.ck-h{color:var(--mute);font-size:18px;margin:18px 0 6px;font-weight:600}
+.ck-body{-webkit-flex:1;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:30px;line-height:1.35}
+.ck-body p{margin:0}
+.ck-ing{list-style:none;padding:0;margin:0;font-size:26px}
+.ck-ing li{border-top:1px solid var(--line);padding:8px 0}.ck-ing li:first-child{border-top:0}
+.ck-ing li.sub{font-weight:700;color:var(--blue);font-size:20px;padding-top:16px}
+.ck-tm{display:flex;flex-wrap:wrap;margin:10px -4px}
+.ck-tm button{margin:4px;min-height:56px;font-size:20px;font-weight:700;background:var(--blue2);border-color:var(--blue2)}
+.ck-nav{display:flex}.ck-nav button{-webkit-flex:1;flex:1;min-height:72px;font-size:24px;font-weight:700}.ck-nav button+button{margin-left:12px}
+.ck-nav button:disabled{opacity:.35}
+@media (min-width:700px){.ck-body{font-size:36px}.ck-ing{font-size:28px}}
+.dlg{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:55;display:none;-webkit-box-align:center;align-items:center;-webkit-box-pack:center;justify-content:center;padding:16px}
+.dlg-in{background:var(--card);border-radius:18px;padding:20px;width:100%;max-width:640px;max-height:92%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.dlg-in h2{margin:0 0 6px;font-size:24px}
+.dn{display:flex;-webkit-box-align:center;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.dn-t{-webkit-flex:1;flex:1;min-width:0}.dn-t b{display:block}.dn-t small{color:var(--mute);font-size:14px}
+.dn input{width:90px!important;margin:0 6px 0 10px;text-align:right}
+.dn .u{width:30px;color:var(--mute)}
+.dn button{margin-left:6px;padding:0 10px}
+.cb{display:flex;-webkit-box-align:center;align-items:center;color:var(--ink);font-size:16px;margin:14px 0}
+.cb input{width:24px;height:24px;margin:0 10px 0 0}
+.soon{background:var(--blue2);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.soon>b{display:block;font-size:17px}.soon>small{display:block;color:var(--mute);font-size:14px;margin-bottom:4px}
+.soon .rc{padding:8px 2px;border-top-color:rgba(0,0,0,.08)}
+.sy-st{font-weight:600;color:var(--ink)}.sy-st.bad{color:var(--red)}
+#syBadge{font-weight:700;color:var(--grn)}
 details{margin-top:8px}summary{cursor:pointer;color:var(--mute);padding:10px 0;font-size:15px}
-textarea{height:120px;font-size:13px;font-family:Menlo,monospace}
-.toast{position:fixed;left:50%;bottom:20px;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 18px;display:none;-webkit-box-align:center;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:94%}
+#tBak{height:120px;font-size:13px;font-family:Menlo,monospace}
+.toast{position:fixed;left:50%;bottom:20px;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 18px;display:none;-webkit-box-align:center;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:94%;z-index:60}
 .toast button{margin-left:12px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 </style>
+<details class="card" id="syncBox">
+  <summary>Синхронизация между устройствами <span id="syBadge"></span></summary>
+  <p class="note">Продукты, покупки и рецепты хранятся в закрытой заметке (gist) на вашем GitHub. Каждое устройство сверяется с ней раз в 20 секунд и сразу после изменений. Таймеры не синхронизируются.</p>
+  <p class="note sy-st" id="syMsg">Не настроено.</p>
+  <label for="syToken">Токен GitHub (с правом gist)</label>
+  <input type="text" id="syToken" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ghp_…">
+  <label for="syGist">ID хранилища</label>
+  <input type="text" id="syGist" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="на первом устройстве оставьте пустым">
+  <div class="quick" style="margin-top:10px"><button type="button" id="syCreate">Создать хранилище</button><button type="button" id="syConnect" class="acc">Подключить</button><button type="button" id="syNow">Синхронизировать сейчас</button><button type="button" id="syOff">Отключить</button></div>
+  <p class="note">На первом устройстве: вставьте токен и нажмите «Создать хранилище» — появится ID. На остальных: вставьте тот же токен и этот ID, нажмите «Подключить». Продукты с устройства добавятся к общим, одинаковые рецепты не задвоятся.</p>
+</details>
 <details class="card">
   <summary>Резервная копия и перенос на другое устройство</summary>
-  <p class="note">Данные хранятся только в этом браузере. Скопируйте текст ниже и сохраните в «Заметках», чтобы не потерять. Чтобы восстановить, вставьте текст и нажмите «Загрузить».</p>
+  <p class="note">Продукты, покупки и рецепты хранятся только в этом браузере. Скопируйте текст ниже и сохраните в «Заметках», чтобы не потерять. Чтобы восстановить, вставьте текст и нажмите «Загрузить».</p>
   <textarea id="tBak"></textarea>
   <div class="row" style="margin-top:8px"><button type="button" id="bCopy">Скопировать</button><button type="button" id="bLoad">Загрузить</button></div>
   <p class="note" id="bakMsg"></p>
 </details>
 </main>
 <div class="toast" id="toast"><span id="toastT"></span><button type="button" id="bUndo">Вернуть</button></div>
+<div class="cook" id="cook" role="dialog" aria-label="Режим готовки">
+  <div class="ck-top"><b id="ckTitle"></b><span id="ckRun"></span><button type="button" id="ckClose">Закрыть</button></div>
+  <div class="ck-h" id="ckH"></div>
+  <div class="ck-body" id="ckBody"></div>
+  <div class="ck-tm" id="ckTm"></div>
+  <div class="ck-nav"><button type="button" id="ckPrev">Назад</button><button type="button" id="ckNext" class="acc">Далее</button></div>
+</div>
+<div class="dlg" id="dlg"><div class="dlg-in" id="dlgIn"></div></div>
+<div class="alarm" id="alarm"><b>Готово!</b><span id="alarmT"></span><button type="button" id="alarmOk">Стоп</button></div>
 
 <script>
 (function(){
-var KEY='kitchen-stock-v1';
-var PLACES=['Холодильник','Морозилка','Шкаф'];
+var KEY='kitchen-stock-v1',TKEY='kitchen-timers-v1',VKEY='kitchen-view-v1';
+var HOUSE='Бытовая химия и мелочи';
+var VEG='Овощи и фрукты';
+var PLACES=['Холодильник',VEG,'Морозилка','Шкаф',HOUSE];
+/* средний срок хранения свежих овощей и фруктов дома (дней); проверяется по порядку */
+var SHELF_SKIP=/консерв|паст|соус|сок(?![а-я])|сушен|вялен|маринов|заморож|морожен|джем|варен|чипс|пюре|кетчуп|корейск|молот|черн|горошк|хлоп|уксус|квашен|солен|солён/;
+var SHELF=[
+ [/лук\S* зелен|зелен\S* лук|^перо/,5,'зелёный лук'],[/укроп|петрушк|кинз|базилик|^салат|руккол|мят[аы]|щавел|^зелень/,5,'зелень'],[/шпинат/,4,'шпинат'],
+ [/картоф|картош/,60,'картофель'],[/морков/,30,'морковь'],[/(^|\s)лук|репчат/,45,'лук'],[/чеснок/,60,'чеснок'],[/свекл/,30,'свёкла'],
+ [/пекинск/,10,'пекинская капуста'],[/брокколи/,5,'брокколи'],[/цветн\S* капуст/,7,'цветная капуста'],[/капуст/,30,'капуста'],
+ [/огур/,7,'огурцы'],[/помидор|томат|черри/,7,'помидоры'],[/болгар|сладк\S* перец|перец сладк/,10,'сладкий перец'],[/кабач|цукин/,10,'кабачок'],[/баклажан/,7,'баклажан'],
+ [/редис/,7,'редис'],[/редьк|дайкон/,30,'редька'],[/тыкв/,60,'тыква'],[/сельдер/,14,'сельдерей'],[/имбир/,21,'имбирь'],[/кукуруз/,3,'кукуруза'],
+ [/шампиньон|гриб|вешенк|эноки/,5,'грибы'],[/авокадо/,4,'авокадо'],[/лимон|лайм/,21,'цитрусы'],
+ [/яблок/,30,'яблоки'],[/груш/,7,'груши'],[/банан/,5,'бананы'],[/апельсин|грейпфрут|помело/,21,'цитрусы'],[/мандарин/,14,'мандарины'],[/киви/,14,'киви'],
+ [/виноград/,7,'виноград'],[/клубник|земляник/,3,'клубника'],[/малин|ежевик/,2,'малина'],[/черник|голубик|смородин|крыжов|брусник|клюкв/,5,'ягоды'],
+ [/вишн|черешн/,4,'вишня'],[/персик|нектарин|абрикос/,4,'персики'],[/(^|\s)слив[аы]?(\s|$)/,5,'сливы'],[/ананас/,4,'ананас'],[/манго/,5,'манго'],[/гранат/,30,'гранат'],
+ [/хурм/,7,'хурма'],[/арбуз/,10,'арбуз'],[/дын/,7,'дыня'],[/инжир/,3,'инжир']];
+function shelfFor(name){var n=yo(name).trim();if(!n||SHELF_SKIP.test(n))return null;for(var i=0;i<SHELF.length;i++)if(SHELF[i][0].test(n))return {d:SHELF[i][1],t:SHELF[i][2]};return null;}
+var CATS=['Завтрак','Супы','Основное','Гарниры','Салаты','Закуски','Соусы','Выпечка','Другое'];
+var NOTEBOOK=[{"name": "Рис", "cat": "Гарниры", "serv": 2, "ing": "Рис — 1 стакан\nВода — 1 стакан", "steps": "Промыть рис до прозрачной воды.\nПоставить на плиту, довести до кипения.\nКак только рис начал закипать, убавить плиту на «2» и закрыть крышкой на 20 минут.", "note": "Пропорции 1 к 1: на 1 стакан риса — 1 стакан воды.", "v": 2}, {"name": "Борщ", "cat": "Супы", "serv": 4, "ing": "Говядина (мякоть)\nЛук — 1 шт\nКапуста\nСвёкла\nМорковь\nТоматная паста\nЧеснок\nЛавровый лист\nКартошка\nСахар, соль\nУксус", "steps": "Бульон:\nВ кастрюлю добавить мясо, лук (половину), перец горошком, лавровый лист и варить 40 минут, убирая пенку.\nНатереть свёклу, добавить в маленькую кастрюлю, залить кипятком, добавить сахар, соль и томатную пасту. Тушить под крышкой 20 мин.\nОбжарить лук, затем добавить морковь.\nНарезать капусту, добавить в очищенный готовый бульон и варить, пока капуста не приготовится.\nДобавить картошку и дождаться, когда она сварится.\nДобавить лук и морковь, проверить бульон на соль.\nДобавить свёклу и уксус. Должен быть кисло-сладкий вкус.\nКак только закипит, нужно убрать с огня.", "note": "", "v": 2}, {"name": "Курица в кисло-сладком соусе", "cat": "Основное", "serv": 2, "ing": "Маринад:\nКурица — желательно филе бедра 3–4 шт, либо грудка целая\nСоевый соус — 2–3 ст.л.\nПерец — много\nЯйцо — 1 шт\nКрахмал — пока курица не станет густой (прилипает к пальцам)\nСоус:\nКетчуп — 2 ст.л.\nСахар — 3 ст.л.\nЯблочный уксус — 4 ст.л.\nВода — 5 ст.л.", "steps": "Мелко нарезать курицу и перемешать со всеми ингредиентами из маринада.\nДля соуса всё перемешать в маленькой кастрюле и дождаться либо кипения, либо загущения.\nНагреть сковородку. Когда капли воды будут кататься, как шарики, можно готовить.\nОбжарить курицу.\nДобавить соус и дождаться загущения.\nМожно добавить кинзу. Подавать с рисом (см. рецепт «Рис»).", "note": "Для этого рецепта ингредиенты соуса ×2.", "v": 2}, {"name": "Сырники", "cat": "Завтрак", "serv": 2, "ing": "Творог 2% — 200 г\nМука — 30 г\nСахар — 30 г\nЯичный желток — 1 шт", "steps": "Смешать все ингредиенты до однородной массы.\nСкатать массу в колбасу и нарезать на порции.\nС помощью стакана сформировать сырники (стол посыпать мукой).\nОбжарить сырники.\nПоложить в духовку на 180° на 5 минут.", "note": "", "v": 2}, {"name": "Болоньеза", "cat": "Основное", "serv": 3, "ing": "Фарш говяжий (Самсон или Мираторг) — 1 упак.\nЛук — 1 шт\nМорковь — 1 шт\nВино красное — 250 мл\nТоматный соус\nСпеции (итальянские травы, сухой чеснок, соль)", "steps": "Мелко нарезать лук и морковь.\nОбжарить фарш, после обжарки переложить в другую ёмкость на салфетку.\nОбжарить лук с морковью.\nК овощам добавить говядину и перемешать.\nДобавить вино, дождаться, когда вино выпарится.\nДобавить томатный соус, специи.\nПоставить плиту на «2», закрыть крышкой и тушить 40 мин.\nЕсли соус слишком густой, добавить кипятка.", "note": "", "v": 2}, {"name": "Рыба в духовке", "cat": "Основное", "serv": 2, "ing": "Рыба (филе трески, скумбрии)\nЧеснок\nСливочное масло\nИтальянские травы", "steps": "Разморозить масло до комнатной температуры.\nДобавить к маслу травы, натёртый чеснок, соль.\nПомазать маслом рыбу и завернуть в фольгу.\nВ разогретую до 180° духовку положить рыбу на 10 мин.", "note": "", "v": 2}, {"name": "Рыба на мангале", "cat": "Основное", "serv": 2, "ing": "Сибас или дорадо (также подойдёт красная рыба)\nМасло растительное — 50 мл\nЛимон — половина\nСоль — 1 ч.л. + перец\nПаприка — 1 ч.л.\nМолотый имбирь — 1 ч.л.", "steps": "Для маринада смешать масло, соль, приправы, добавить цедру и сок лимона.\nРыбу выпотрошить, очистить от чешуи, сделать перпендикулярные разрезы.\nСмешать маринад с рыбой и мариновать 30 минут.\nГотовить на решётке по 5–10 минут с каждой стороны.", "note": "", "v": 2}, {"name": "Курица с грецким орехом", "cat": "Основное", "serv": 2, "ing": "Курица (филе бедра либо голень)\nГрецкий орех\nСоль\nГрузинские специи (хмели-сунели)", "steps": "Измельчить грецкий орех, обжарить его, смешать со специями.\nОбвалять курицу в орехе.\nРазогреть духовку до 180°, накрыть противень с курицей фольгой, положить в духовку.\nЗапекать 40 минут.", "note": "", "v": 2}, {"name": "Тосты по-французски", "cat": "Завтрак", "serv": 4, "ing": "Яйцо — 2 шт\nМолоко\nКорица\nСахар\nСливочное масло\nХлеб тостовый", "steps": "Смешать все ингредиенты (можно миксером).\nОбмакнуть хлеб в смеси.\nНа сковородку добавить сливочное и растительное масло.\nОбжарить с двух сторон.", "note": "Ингредиенты рассчитаны на 4 тоста.", "v": 2}, {"name": "Рёбра в медовом соусе", "cat": "Основное", "serv": 3, "ing": "Рёбра свиные\nЛук\nЧеснок\nПерец горошком\nМёд — 2 ст.л.\nКетчуп — 2 ст.л.\nАджика — 1 ч.л.", "steps": "Рёбра очистить от плёнки (со стороны костей).\nВ скороварку или глубокий противень налить воды, добавить лук, чеснок, перец. Если в скороварке — тушить 40 мин. Если противень — запечатать его фольгой и в духовку на 180° на полтора часа (90 мин).\nДля соуса смешать кетчуп, мёд и аджику. Нагреть соус на плите.\nДостать рёбра из духовки и со всех сторон обмазать соусом.\nПоложить в духовку с верхним нагревом на 5 мин.", "note": "", "v": 2}, {"name": "Крабовый салат", "cat": "Салаты", "serv": 3, "ing": "Рис\nКукуруза консервированная\nКрабовые палочки\nОгурец\nЯйцо варёное\nМайонез", "steps": "Сварить отдельно рис и яйцо.\nНарезать яйцо, огурцы, крабовые палочки.\nВсё перемешать, добавить майонез.", "note": "", "v": 2}, {"name": "Кол-слоу", "cat": "Салаты", "serv": 2, "ing": "Капуста\nГорчица дижонская\nМайонез", "steps": "Капусту мелко нарезать соломкой. Помять капусту руками.\nДобавить майонез и горчицу.", "note": "", "v": 2}, {"name": "Салат «Фунчоза»", "cat": "Салаты", "serv": 2, "ing": "Лапша «Фунчоза»\nОгурцы\nКорейская морковка\nЧеснок\nСоевый соус\nКунжутное масло\nБолгарский перец (по желанию)", "steps": "Замочить фунчозу в кипятке, нарезать ножницами, когда начнёт размягчаться.\nНарезать огурцы и перец. Чеснок натереть.\nВсе ингредиенты перемешать в одной ёмкости и добавить соевый соус и кунжутное масло.", "note": "", "v": 2}, {"name": "Грибы эноки", "cat": "Закуски", "serv": 2, "ing": "Грибы эноки\nЧеснок\nСоевый соус\nКунжутное масло\nШрирача", "steps": "Грибы замариновать в соевом соусе, кунжутном масле, чесноке и шрираче на 5 мин.\nОбжарить грибы на сковородке.", "note": "", "v": 2}, {"name": "Карбонара", "cat": "Основное", "serv": 2, "ing": "Спагетти\nЖелток яичный — 2 шт\nПармезан\nЧёрный перец\nБекон\nЧеснок", "steps": "Отварить спагетти. Воду от них не сливать.\nНарезать бекон, обжарить его с чесноком (целый, раздавленный).\nСмешать желтки, тёртый пармезан, чёрный перец. Добавить воду от спагетти, чтобы получилась соусообразная жидкость.\nДобавить спагетти в бекон и немного обжарить.\nСнять с огня и добавить соус. Сразу начинать перемешивать.\nЕсли соус густой или не растворяется, можно добавить воды из-под спагетти.", "note": "", "v": 2}, {"name": "Маринованный лук", "cat": "Закуски", "serv": 2, "ing": "Лук — 1 шт\nВода — 100 мл\nУксус 9% — 100 мл\nСахар — 1 ст.л.\nСоль — 1 ч.л.", "steps": "Нарезать лук тонкими полукольцами.\nСмешать воду, уксус, сахар, соль до полного растворения.\nДобавить лук в маринад.\nМариновать 15–20 мин.", "note": "", "v": 2}, {"name": "Ток поки", "cat": "Основное", "serv": 2, "ing": "Ток поки — 200 г\nЛук — 0,5 луковицы\nБекон\nСливки\nСыр плавленый в ломтиках\nПерец чёрный", "steps": "Ток поки промыть в холодной воде.\nНарезать лук и бекон.\nОбжарить лук до золотистости, потом добавить бекон.\nЗалить сливки.\nКак только сливки начнут густеть, добавить ток поки.\nКак только ток поки станут мягкими, добавить сыр и перец.", "note": "", "v": 2}, {"name": "Винный соус", "cat": "Соусы", "serv": 2, "ing": "Вино сухое\nЛук\nСахар\nСливочное масло", "steps": "Лучше всего готовить на сковородке сразу после готовки стейка.\nДобавить лук. При жарке лук очистит сковороду от пригоревшего мяса.\nВлить вино и добавить сахар до кисло-сладкого вкуса.\nДождаться загущения соуса.\nКак только соус загустеет, добавить сливочное масло и быстро перемешивать, чтобы масло впиталось в соус.", "note": "", "v": 2}, {"name": "Острый соус", "cat": "Соусы", "serv": 2, "ing": "Майонез\nШрирача\nЧеснок — 1 зубчик", "steps": "Смешать майонез и шрирачу 1 к 1.\nНатереть чеснок и добавить в соус.\nОставить на 10 мин.", "note": "", "v": 2}, {"name": "Гуляш", "cat": "Основное", "serv": 4, "ing": "Говяжья мякоть — 500 г\nЛук — 1 шт\nЧеснок — 1 головка\nМорковь — 1 шт\nСметана — 2–3 ст.л.\nМука — 1 ст.л.\nТоматная паста — 1 ч.л.", "steps": "Нарезать говядину на одинаковые кусочки и обжарить до корочки.\nНарезать овощи и обжарить их.\nК овощам добавить мясо, перемешать.\nВ кастрюле прогреть томатную пасту и смешать с мясом.\nДобавить чеснок и муку, затем перемешать.\nДобавить сметану, воду и специи.\nТушить 40–60 минут.", "note": "", "v": 2}, {"name": "Жареные пельмени", "cat": "Основное", "serv": 2, "ing": "Пельмени\nКисло-сладкий соус (см. «Курица в кисло-сладком соусе»)", "steps": "Нагреть сковородку. Обжарить пельмени до золотистости.\nДобавить кипятка и закрыть крышкой.\nКак выпарится вода, добавить соус и выпаривать до загущения.", "note": "", "v": 3}];
 var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pad(n){return (n<10?'0':'')+n;}
@@ -157,21 +398,65 @@ function daysLeft(s){return Math.round((parse(s)-today())/864e5);}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function word(n,a,b,c){n=Math.abs(n)%100;var m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c;}
 function fmt(s){var d=parse(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear();}
+function num(x,dp){if(!isFinite(x))return '—';var p=Math.pow(10,dp===undefined?2:dp);var r=Math.round(x*p)/p;var s=String(Math.abs(r));var parts=s.split('.');parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ');return (r<0?'−':'')+parts.join(',');}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function load(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
 
-var db=null;
-try{db=JSON.parse(localStorage.getItem(KEY));}catch(e){}
-var sample=false;
-if(!db||!db.items){sample=true;db={items:[
+/* ---------- данные ---------- */
+var db=load(KEY);
+if(!db||!db.items){db={items:[
  {id:uid(),name:'Молоко 2,5%',place:'Холодильник',qty:1,unit:'л',exp:plus(1),s:1},
- {id:uid(),name:'Сыр',place:'Холодильник',qty:300,unit:'г',exp:plus(9),s:1},
+ {id:uid(),name:'Творог 5%',place:'Холодильник',qty:400,unit:'г',exp:plus(3),s:1},
  {id:uid(),name:'Кефир',place:'Холодильник',qty:1,unit:'шт',exp:plus(-1),s:1},
  {id:uid(),name:'Пельмени',place:'Морозилка',qty:2,unit:'уп',exp:plus(60),s:1},
  {id:uid(),name:'Гречка',place:'Шкаф',qty:1,unit:'кг',exp:'',s:1}],shop:[{id:uid(),name:'Яйца',done:false,s:1},{id:uid(),name:'Хлеб',done:true,s:1}]};}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}}
+if(!db.shop)db.shop=[];
+if(!db.recipes)db.recipes=[];
+var REC_VER=3;
+if((db.recVer||0)<REC_VER){
+ var fromV=db.recVer||0;
+ if(!fromV)db.recipes=db.recipes.filter(function(r){return !r.s;});
+ var have={};db.recipes.forEach(function(r){have[r.name.toLowerCase()]=1;});
+ NOTEBOOK.forEach(function(r,i){if(r.v<=fromV||have[r.name.toLowerCase()])return;db.recipes.push({id:'nb'+i,name:r.name,cat:r.cat,serv:r.serv,time:0,ing:r.ing,steps:r.steps,note:r.note});});
+ db.recVer=REC_VER;try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
+}
+/* ---------- учёт изменений для синхронизации ---------- */
+var SYNC_KEYS=['items','shop','recipes'],snap={};
+if(!db.del)db.del={};
+function strip(r){var c=r.t;delete r.t;var j=JSON.stringify(r);if(c!==undefined)r.t=c;return j;}
+function takeSnap(){SYNC_KEYS.forEach(function(k){var m={};db[k].forEach(function(r){m[r.id]=strip(r);});snap[k]=m;});}
+function stamp(){
+ var now=Date.now();if(!db.del)db.del={};
+ SYNC_KEYS.forEach(function(k){var prev=snap[k]||{},cur={};
+  db[k].forEach(function(r){var j=strip(r);if(prev[r.id]!==j){r.t=now;delete db.del[r.id];}cur[r.id]=j;});
+  for(var id in prev)if(!cur.hasOwnProperty(id))db.del[id]=now;snap[k]=cur;});
+ var lim=now-60*864e5;for(var d in db.del)if(db.del[d]<lim)delete db.del[d];
+}
+function canon(o){if(o===null||typeof o!=='object')return JSON.stringify(o);if(o instanceof Array)return '['+o.map(canon).join(',')+']';return '{'+Object.keys(o).sort().map(function(k){return JSON.stringify(k)+':'+canon(o[k]);}).join(',')+'}';}
+function merge(a,b){
+ var out={},del={},k;
+ [a.del||{},b.del||{}].forEach(function(d){for(var id in d)if(!(del[id]>=d[id]))del[id]=d[id];});
+ for(k in b)out[k]=b[k];for(k in a)out[k]=a[k];
+ SYNC_KEYS.forEach(function(k){var map={},order=[];
+  (a[k]||[]).concat(b[k]||[]).forEach(function(r){var o=map[r.id];if(!o){map[r.id]=r;order.push(r.id);}else if((r.t||0)>(o.t||0))map[r.id]=r;});
+  out[k]=order.map(function(id){return map[id];}).filter(function(r){var d=del[r.id];return !(d&&d>=(r.t||0));});});
+ out.del=del;out.recVer=Math.max(a.recVer||0,b.recVer||0);
+ return JSON.parse(JSON.stringify(out));
+}
+function save(){stamp();store(KEY,db);scheduleSync();}
 
+/* ---------- вкладки ---------- */
+function show(v){
+ var vs=['stock','shop','rec','tmr','calc'];
+ vs.forEach(function(x){$('v-'+x).className=$('v-'+x).className.replace(/\s*\bon\b/g,'')+(x===v?' on':'');});
+ var bs=$('tabs').getElementsByTagName('button');for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-v')===v?'on':'';
+ store(VKEY,v);
+}
+$('tabs').addEventListener('click',function(e){var b=e.target;while(b&&b.tagName!=='BUTTON')b=b.parentNode;if(b&&b.getAttribute('data-v'))show(b.getAttribute('data-v'));});
+
+/* ---------- запасы ---------- */
 var filter='Все',editing=null,undoState=null,undoTimer=null;
 $('iPlace').innerHTML=PLACES.map(function(p){return '<option>'+p+'</option>';}).join('');
-
 function status(it){
  if(!it.exp)return {c:'',t:'без срока'};
  var n=daysLeft(it.exp);
@@ -181,74 +466,392 @@ function status(it){
  return {c:'g',t:'до '+fmt(it.exp)};
 }
 function sortKey(it){return it.exp?daysLeft(it.exp):99999;}
-function qtyTxt(it){var q=Math.round(it.qty*100)/100;return String(q).replace('.',',')+' '+it.unit;}
+function qtyTxt(it){return num(it.qty)+' '+it.unit;}
 
-function render(){
- var items=db.items,bad=0,soon=0;
- items.forEach(function(it){if(!it.exp)return;var n=daysLeft(it.exp);if(n<0)bad++;else if(n<=3)soon++;});
- $('sum').innerHTML='<div><b>'+items.length+'</b><span>продуктов</span></div><div><b>'+soon+'</b><span>скоро истекает</span></div><div><b>'+bad+'</b><span>просрочено</span></div>';
+function renderSum(){
+ var bad=0,soon=0,food=0;
+ db.items.forEach(function(it){if(it.place!==HOUSE)food++;if(!it.exp)return;var n=daysLeft(it.exp);if(n<0)bad++;else if(n<=3)soon++;});
+ var h='<div><b>'+food+'</b><span>продуктов</span></div><div><b>'+soon+'</b><span>скоро истекает</span></div><div><b>'+bad+'</b><span>просрочено</span></div>';
+ var nt=nextTimer();if(nt)h+='<div class="tm" id="sumT"><b>'+clock(nt.ms)+'</b><span>'+esc(nt.t.name)+'</span></div>';
+ $('sum').innerHTML=h;
  var left=db.shop.filter(function(s){return !s.done;}).length;
  $('shopN').textContent=left?'('+left+')':'';
- var counts={};items.forEach(function(it){counts[it.place]=(counts[it.place]||0)+1;});
+}
+$('sum').addEventListener('click',function(e){var n=e.target;while(n&&n!==this){if(n.id==='sumT'){show('tmr');return;}n=n.parentNode;}});
+
+function renderStock(){
+ var items=db.items,counts={};items.forEach(function(it){counts[it.place]=(counts[it.place]||0)+1;});
  $('chips').innerHTML=['Все'].concat(PLACES).map(function(p){var n=p==='Все'?items.length:(counts[p]||0);return '<button type="button" data-p="'+p+'" class="'+(p===filter?'on':'')+'">'+p+' · '+n+'</button>';}).join('');
  var q=$('iFind').value.trim().toLowerCase();
  var list=items.filter(function(it){return (filter==='Все'||it.place===filter)&&(!q||it.name.toLowerCase().indexOf(q)>-1);}).sort(function(a,b){return sortKey(a)-sortKey(b);});
- $('list').innerHTML=list.length?list.map(function(it){var s=status(it);return '<div class="it '+s.c+'" data-id="'+it.id+'"><div class="tag"></div><div class="nm"><b>'+esc(it.name)+'</b><small>'+esc(it.place)+'</small></div><div class="st">'+s.t+'</div><div class="qty"><button type="button" data-a="dec" aria-label="Меньше">−</button><span>'+esc(qtyTxt(it))+'</span><button type="button" data-a="inc" aria-label="Больше">+</button></div><div class="acts"><button type="button" data-a="out">Закончилось</button><button type="button" data-a="edit">Изменить</button><button type="button" data-a="del" aria-label="Удалить">✕</button></div></div>';}).join(''):'<div class="empty">'+(items.length?'Ничего не найдено':'Пока пусто. Добавьте первый продукт слева.')+'</div>';
+ $('list').innerHTML=list.length?list.map(function(it){var s=status(it);return '<div class="it '+s.c+'" data-id="'+it.id+'"><div class="tag"></div><div class="nm"><b>'+esc(it.name)+'</b><small>'+esc(it.place)+'</small></div><div class="st">'+s.t+'</div><div class="qty"><button type="button" data-a="dec" aria-label="Меньше">−</button><span>'+esc(qtyTxt(it))+'</span><button type="button" data-a="inc" aria-label="Больше">+</button></div><div class="acts"><button type="button" data-a="out">Закончилось</button><button type="button" data-a="edit">Изменить</button><button type="button" data-a="del" aria-label="Удалить">✕</button></div></div>';}).join(''):'<div class="empty">'+(items.length?'Ничего не найдено':'Пока пусто. Добавьте первый продукт.')+'</div>';
  $('sampleNote').style.display=items.some(function(i){return i.s;})?'block':'none';
+}
+function renderShop(){
  $('shop').innerHTML=db.shop.length?db.shop.map(function(s){return '<div class="sh'+(s.done?' done':'')+'" data-id="'+s.id+'"><button type="button" class="ck" data-a="tog" aria-label="Отметить">'+(s.done?'✓':'')+'</button><div class="t">'+esc(s.name)+'</div>'+(s.done?'<button type="button" data-a="tostock">В запасы</button>':'')+'<button type="button" data-a="sdel" aria-label="Удалить">✕</button></div>';}).join(''):'<div class="empty">Список пуст</div>';
  $('bClear').style.display=db.shop.some(function(s){return s.done;})?'inline-block':'none';
- $('tBak').value=JSON.stringify(db);
 }
+function render(){renderSum();renderStock();renderShop();renderRecList();renderRecView();$('tBak').value=JSON.stringify(db);}
 
 function snapshot(msg){undoState=JSON.stringify(db);$('toastT').textContent=msg;$('toast').style.display='flex';clearTimeout(undoTimer);undoTimer=setTimeout(function(){$('toast').style.display='none';},6000);}
+function toast(msg){undoState=null;$('toastT').textContent=msg;$('bUndo').style.display='none';$('toast').style.display='flex';clearTimeout(undoTimer);undoTimer=setTimeout(function(){$('toast').style.display='none';$('bUndo').style.display='';},3000);}
 $('bUndo').onclick=function(){if(undoState){db=JSON.parse(undoState);undoState=null;save();render();}$('toast').style.display='none';};
 
-function resetForm(){editing=null;$('fAdd').reset();$('iQty').value=1;$('fTitle').textContent='Добавить продукт';$('bSave').textContent='Добавить';$('bCancel').style.display='none';}
+var placeTouched=false,autoExp='';
+function autoFill(){
+ if(editing)return;var sh=shelfFor($('iName').value);
+ if(!sh){if(autoExp&&$('iExp').value===autoExp){$('iExp').value='';}autoExp='';$('expHint').textContent='';if(!placeTouched&&$('iPlace').value===VEG)$('iPlace').value=PLACES[0];return;}
+ if(!placeTouched)$('iPlace').value=VEG;
+ if(!$('iExp').value||$('iExp').value===autoExp){autoExp=plus(sh.d);$('iExp').value=autoExp;$('expHint').textContent='Срок подставлен сам ('+sh.t+' — в среднем '+sh.d+' '+word(sh.d,'день','дня','дней')+'). Можно поправить.';}
+}
+$('iName').addEventListener('input',autoFill);
+$('iPlace').addEventListener('change',function(){placeTouched=true;});
+$('iExp').addEventListener('change',function(){if($('iExp').value!==autoExp){autoExp='';$('expHint').textContent='';}});
+function resetForm(){editing=null;placeTouched=false;autoExp='';$('expHint').textContent='';$('fAdd').reset();$('iQty').value=1;$('fTitle').textContent='Добавить продукт';$('bSave').textContent='Добавить';$('bCancel').style.display='none';}
 $('bCancel').onclick=resetForm;
 $('fAdd').addEventListener('submit',function(e){
  e.preventDefault();var name=$('iName').value.trim();if(!name)return;
  var data={name:name,place:$('iPlace').value,qty:parseFloat(String($('iQty').value).replace(',','.'))||0,unit:$('iUnit').value,exp:$('iExp').value||''};
  if(editing){db.items.forEach(function(it){if(it.id===editing){for(var k in data)it[k]=data[k];delete it.s;}});}
  else{data.id=uid();db.items.push(data);}
- save();resetForm();render();$('iName').focus();
+ save();resetForm();render();
 });
-$('quick').addEventListener('click',function(e){var b=e.target;if(b.tagName!=='BUTTON')return;var d=b.getAttribute('data-d');$('iExp').value=d===''?'':plus(+d);});
-$('chips').addEventListener('click',function(e){var p=e.target.getAttribute('data-p');if(p){filter=p;render();}});
-$('iFind').addEventListener('input',render);
-
+$('quick').addEventListener('click',function(e){var b=e.target;if(b.tagName!=='BUTTON')return;var d=b.getAttribute('data-d');$('iExp').value=d===''?'':plus(+d);autoExp='';$('expHint').textContent='';});
+$('chips').addEventListener('click',function(e){var p=e.target.getAttribute('data-p');if(p){filter=p;renderStock();}});
+$('iFind').addEventListener('input',renderStock);
 function stepFor(it){return (it.unit==='г'||it.unit==='мл')?50:1;}
+function rowOf(b){var r=b;while(r&&!(r.getAttribute&&r.getAttribute('data-id')))r=r.parentNode;return r;}
 $('list').addEventListener('click',function(e){
  var b=e.target;var a=b.getAttribute('data-a');if(!a)return;
- var row=b.parentNode;while(row&&!row.getAttribute('data-id'))row=row.parentNode;if(!row)return;
+ var row=rowOf(b);if(!row)return;
  var id=row.getAttribute('data-id'),it=null,ix=-1;
  db.items.forEach(function(x,i){if(x.id===id){it=x;ix=i;}});if(!it)return;
  if(a==='inc'){it.qty+=stepFor(it);}
  else if(a==='dec'){it.qty=Math.max(0,it.qty-stepFor(it));}
- else if(a==='out'){snapshot('«'+it.name+'» в списке покупок');db.items.splice(ix,1);if(!db.shop.some(function(s){return !s.done&&s.name.toLowerCase()===it.name.toLowerCase();}))db.shop.push({id:uid(),name:it.name,done:false});}
+ else if(a==='out'){snapshot('«'+it.name+'» в списке покупок');db.items.splice(ix,1);addShop(it.name);}
  else if(a==='del'){snapshot('«'+it.name+'» удалено');db.items.splice(ix,1);}
  else if(a==='edit'){editing=id;$('iName').value=it.name;$('iPlace').value=it.place;$('iQty').value=it.qty;$('iUnit').value=it.unit;$('iExp').value=it.exp;$('fTitle').textContent='Изменить продукт';$('bSave').textContent='Сохранить';$('bCancel').style.display='block';window.scrollTo(0,$('fAdd').offsetTop-10);return;}
  save();render();
 });
+function addShop(name){if(db.shop.some(function(s){return !s.done&&s.name.toLowerCase()===name.toLowerCase();}))return false;db.shop.push({id:uid(),name:name,done:false});return true;}
 
 $('fShop').addEventListener('submit',function(e){e.preventDefault();var v=$('iShop').value.trim();if(!v)return;db.shop.unshift({id:uid(),name:v,done:false});$('iShop').value='';save();render();});
 $('shop').addEventListener('click',function(e){
  var b=e.target;var a=b.getAttribute('data-a');if(!a)return;
- var id=b.parentNode.getAttribute('data-id'),ix=-1;db.shop.forEach(function(s,i){if(s.id===id)ix=i;});if(ix<0)return;var s=db.shop[ix];
+ var id=rowOf(b).getAttribute('data-id'),ix=-1;db.shop.forEach(function(s,i){if(s.id===id)ix=i;});if(ix<0)return;var s=db.shop[ix];
  if(a==='tog'){s.done=!s.done;}
  else if(a==='sdel'){snapshot('«'+s.name+'» убрано');db.shop.splice(ix,1);}
- else if(a==='tostock'){db.shop.splice(ix,1);save();show('stock');resetForm();$('iName').value=s.name;$('iExp').focus();render();return;}
+ else if(a==='tostock'){db.shop.splice(ix,1);save();show('stock');resetForm();$('iName').value=s.name;autoFill();render();$('iExp').focus();return;}
  save();render();
 });
 $('bClear').onclick=function(){snapshot('Купленное убрано');db.shop=db.shop.filter(function(s){return !s.done;});save();render();};
 
-function show(v){var st=v==='stock';$('vStock').style.display=st?'':'none';$('vShop').style.display=st?'none':'block';$('tStock').className=st?'on':'';$('tShop').className=st?'':'on';}
-$('tStock').onclick=function(){show('stock');};
-$('tShop').onclick=function(){show('shop');};
+/* ---------- рецепты ---------- */
+var rCat='Все',rSel=null,rServ=null,rEdit=null;
+$('rCat').innerHTML=CATS.map(function(c){return '<option>'+c+'</option>';}).join('');
+function lines(t){return String(t||'').split(/\n/).map(function(x){return x.trim();}).filter(function(x){return x;});}
+function ingName(line){return line.split(/\s[—–-]\s|—|–/)[0].trim().toLowerCase();}
+function basic(line){var w=ingName(line).split(/[\s,]+/)[0]||'';return w.length<2||/^(вода|кипят|соль|перец|специ)/.test(w)||/по желанию|\(см\./i.test(line);}
+/* продукт в рецепте → что искать в запасах (желток берётся из яиц и т.п.) */
+var ALIASES=[[/^(желт|белок|белк|яичн|яйц|яиц)/,['яйц','яиц']],[/^(картош|картоф)/,['картош','картоф']],[/^(куриц|курин)/,['куриц','курин']],[/^(говяд|говяж)/,['говяд','говяж']],[/^(свин)/,['свин']],[/^(сливочн)/,['сливочн']]];
+function yo(t){return t.toLowerCase().replace(/ё/g,'е');}
+function inStock(line){return basic(line)||!!findStock(line);}
+function findStock(line){
+ if(basic(line))return null;
+ var w=yo(ingName(line).split(/[\s,]+/)[0]);
+ var stems=[(w.length>=4&&/[аеиоуыэюяйь]$/.test(w))?w.slice(0,-1):w];
+ ALIASES.forEach(function(a){if(a[0].test(w))stems=a[1];});
+ var found=db.items.filter(function(it){if(it.qty<=0||it.place===HOUSE)return false;var ws=yo(it.name).split(/[^а-яa-z0-9]+/);for(var i=0;i<ws.length;i++)for(var j=0;j<stems.length;j++)if(ws[i].indexOf(stems[j])===0)return true;return false;});
+ found.sort(function(a,b){return sortKey(a)-sortKey(b);});
+ return found[0]||null;
+}
+function recMiss(r){return lines(r.ing).filter(function(l){return !/:$/.test(l)&&!inStock(l);});}
+var CAN='Можно приготовить',ALM='Почти можно приготовить';
+function scaleLine(line,f){
+ if(f===1)return line;
+ var m=line.match(/^(.*?\s[—–-]\s)(.*)$/);
+ if(!m)return line;
+ return m[1]+m[2].replace(/\d+(?:[.,]\d+)?/g,function(x){var v=parseFloat(x.replace(',','.'))*f;return num(v,v<10?1:0);});
+}
+function renderRecList(){
+ var counts={};db.recipes.forEach(function(r){counts[r.cat]=(counts[r.cat]||0)+1;});
+ var used=CATS.filter(function(c){return counts[c];});
+ var miss={},canN=0,almN=0;db.recipes.forEach(function(r){miss[r.id]=recMiss(r);var k=miss[r.id].length;if(!k)canN++;else if(k<=2)almN++;});
+ $('rChips').innerHTML='<button type="button" data-c="'+CAN+'" class="can'+(rCat===CAN?' on':'')+'">'+CAN+' · '+canN+'</button><button type="button" data-c="'+ALM+'" class="alm'+(rCat===ALM?' on':'')+'">'+ALM+' · '+almN+'</button>'+['Все'].concat(used).map(function(c){return '<button type="button" data-c="'+c+'" class="'+(c===rCat?'on':'')+'">'+c+'</button>';}).join('');
+ var q=$('rFind').value.trim().toLowerCase();
+ var list=db.recipes.filter(function(r){return (rCat==='Все'||r.cat===rCat||(rCat===CAN&&!miss[r.id].length)||(rCat===ALM&&miss[r.id].length>0&&miss[r.id].length<=2))&&(!q||(r.name+' '+r.ing).toLowerCase().indexOf(q)>-1);}).sort(function(a,b){return miss[a.id].length-miss[b.id].length||a.name.localeCompare(b.name,'ru');});
+ $('rList').innerHTML=list.length?list.map(function(r){var m=miss[r.id];var st=m.length?'<span class="'+(m.length<=2?'al':'mi')+'">'+(m.length<=2?'почти — не хватает: ':'не хватает: ')+esc(m.slice(0,3).map(function(l){return l.split(/\s[—–-]\s|—|–|\(/)[0].trim().toLowerCase();}).join(', '))+(m.length>3?' и ещё '+(m.length-3):'')+'</span>':'<span class="ok">всё есть</span>';return '<button type="button" class="rc'+(r.id===rSel?' sel':'')+'" data-id="'+r.id+'"><b>'+esc(r.name)+'</b><small>'+esc(r.cat)+' · '+st+'</small></button>';}).join(''):'<div class="empty">'+(rCat===CAN||rCat===ALM?'Таких рецептов пока нет. Добавьте продукты во вкладке «Запасы».':db.recipes.length?'Ничего не найдено':'Рецептов пока нет')+'</div>';
+ $('rSample').style.display=db.recipes.some(function(r){return r.s;})?'block':'none';
+ renderSoon(miss);
+}
+function soonItems(){return db.items.filter(function(it){if(it.place===HOUSE||!it.exp||it.qty<=0)return false;var n=daysLeft(it.exp);return n>=0&&n<=3;});}
+function renderSoon(miss){
+ var si=soonItems();if(!si.length){$('rSoon').innerHTML='';return;}
+ var ids={};si.forEach(function(it){ids[it.id]=1;});
+ var recs=db.recipes.filter(function(r){return lines(r.ing).some(function(l){if(/:$/.test(l))return false;var it=findStock(l);return it&&ids[it.id];});}).sort(function(a,b){return miss[a.id].length-miss[b.id].length;});
+ $('rSoon').innerHTML='<div class="soon"><b>Пока не испортилось</b><small>Скоро истекает: '+esc(si.map(function(it){return it.name;}).join(', '))+'</small>'
+ +(recs.length?recs.slice(0,5).map(function(r){var m=miss[r.id].length;return '<button type="button" class="rc" data-id="'+r.id+'"><b>'+esc(r.name)+'</b><small>'+(m?'<span class="'+(m<=2?'al':'mi')+'">не хватает '+m+'</span>':'<span class="ok">всё есть</span>')+'</small></button>';}).join(''):'<small>В ваших рецептах этих продуктов нет.</small>')+'</div>';
+}
+function getRec(id){var r=null;db.recipes.forEach(function(x){if(x.id===id)r=x;});return r;}
+function renderRecView(){
+ var r=rSel&&getRec(rSel);
+ if(!r){$('rView').innerHTML='<div class="empty">Выберите рецепт в списке или добавьте свой.</div>';return;}
+ var base=r.serv||1,cur=rServ||base,f=cur/base;
+ var ing=lines(r.ing),miss=[];
+ var ih=ing.map(function(l){if(/:$/.test(l))return '<li class="sub">'+esc(l.slice(0,-1))+'</li>';var ok=inStock(l);if(!ok)miss.push(l);return '<li class="'+(ok?'y':'n')+'"><span>'+esc(scaleLine(l,f))+'</span><em>'+(ok?'есть':'нет в запасах')+'</em></li>';}).join('');
+ var sh='',open=false;lines(r.steps).forEach(function(l){
+  if(/:$/.test(l)){if(open)sh+='</ol>';sh+='<div class="ssub">'+esc(l.slice(0,-1))+'</div>';open=false;return;}
+  if(!open){sh+='<ol class="steps">';open=true;}
+  var bt='',re=/(\d+)(?:\s*[–-]\s*\d+)?\s*(?:мин|минут)/g,m;while((m=re.exec(l))){bt+=' <button type="button" data-tm="'+m[1]+'">Таймер '+m[1]+' мин</button>';}
+  sh+='<li>'+esc(l)+bt+'</li>';});if(open)sh+='</ol>';
+ $('rView').innerHTML='<h2>'+esc(r.name)+'</h2><div class="meta">'+esc(r.cat)+(r.time?' · около '+r.time+' мин':'')+'</div>'
+ +'<div class="sv"><button type="button" data-a="sm" aria-label="Меньше порций">−</button><b>'+cur+' '+word(cur,'порция','порции','порций')+'</b><button type="button" data-a="sp" aria-label="Больше порций">+</button></div>'
+ +'<div class="bar"><button type="button" data-a="cook" class="acc">Режим готовки</button><button type="button" data-a="done">Приготовил</button></div>'
+ +'<h3>Ингредиенты</h3><ul class="ing">'+ih+'</ul>'
+ +(miss.length?'<button type="button" data-a="miss" class="acc">Недостающее в покупки ('+miss.length+')</button>':'')
+ +(r.note?'<p class="rnote">'+esc(r.note)+'</p>':'')
+ +'<h3 style="margin-top:20px">Приготовление</h3>'+sh
+ +'<div class="bar"><button type="button" data-a="redit">Изменить</button><button type="button" data-a="rdel">Удалить</button></div>';
+}
+$('rFind').addEventListener('input',renderRecList);
+$('rChips').addEventListener('click',function(e){var c=e.target.getAttribute('data-c');if(c){rCat=c;renderRecList();}});
+function openRec(e){var b=rowOf(e.target);if(!b)return;rSel=b.getAttribute('data-id');rServ=null;closeRForm();renderRecList();renderRecView();var w=$('rWide');w.scrollTop=0;if(window.innerWidth<700)window.scrollTo(0,$('rView').offsetTop-10);}
+$('rList').addEventListener('click',openRec);$('rSoon').addEventListener('click',openRec);
+$('rView').addEventListener('click',function(e){
+ var b=e.target;var r=rSel&&getRec(rSel);if(!r)return;
+ var tm=b.getAttribute('data-tm');
+ if(tm){unlockAudio();addTimer(+tm*60,r.name);toast('Таймер на '+tm+' мин запущен');return;}
+ var a=b.getAttribute('data-a');if(!a)return;
+ var cur=rServ||r.serv||1;
+ if(a==='sp'){rServ=cur+1;renderRecView();}
+ else if(a==='sm'){rServ=Math.max(1,cur-1);renderRecView();}
+ else if(a==='miss'){var n=0;lines(r.ing).forEach(function(l){if(!/:$/.test(l)&&!inStock(l)){var nm=l.split(/\s[—–-]\s|—|–/)[0].trim();if(addShop(nm))n++;}});save();render();toast(n?'Добавлено в покупки: '+n:'Всё уже в списке покупок');}
+ else if(a==='rdel'){snapshot('Рецепт «'+r.name+'» удалён');db.recipes=db.recipes.filter(function(x){return x.id!==r.id;});rSel=null;save();render();}
+ else if(a==='redit'){openRForm(r);}
+ else if(a==='cook'){openCook(r);}
+ else if(a==='done'){openDone(r);}
+});
 
+/* ---------- режим готовки ---------- */
+var ck={r:null,pages:[],i:0},tx0=null;
+function stepTimers(l){var t=[],re=/(\d+)(?:\s*[–-]\s*\d+)?\s*(?:мин|минут)/g,m;while((m=re.exec(l)))t.push(+m[1]);return t;}
+function openCook(r){
+ var f=(rServ||r.serv||1)/(r.serv||1),pages=[];
+ pages.push({h:'Ингредиенты',html:'<ul class="ck-ing">'+lines(r.ing).map(function(l){return /:$/.test(l)?'<li class="sub">'+esc(l.slice(0,-1))+'</li>':'<li>'+esc(scaleLine(l,f))+'</li>';}).join('')+'</ul>',tm:[]});
+ var st=lines(r.steps),total=st.filter(function(l){return !/:$/.test(l);}).length,head='',n=0;
+ st.forEach(function(l){if(/:$/.test(l)){head=l.slice(0,-1);return;}n++;pages.push({h:'Шаг '+n+' из '+total+(head?' · '+head:''),html:'<p>'+esc(l)+'</p>',tm:stepTimers(l)});});
+ ck={r:r,pages:pages,i:0};$('cook').style.display='flex';renderCook();tick();
+}
+function renderCook(){var p=ck.pages[ck.i];$('ckTitle').textContent=ck.r.name;$('ckH').textContent=p.h;$('ckBody').innerHTML=p.html;$('ckBody').scrollTop=0;
+ $('ckTm').innerHTML=p.tm.map(function(m){return '<button type="button" data-tm="'+m+'">Таймер '+m+' мин</button>';}).join('');
+ $('ckPrev').disabled=ck.i===0;$('ckNext').textContent=ck.i===ck.pages.length-1?'Готово':'Далее';}
+function cookGo(d){var n=ck.i+d;if(n<0)return;if(n>=ck.pages.length){closeCook();openDone(ck.r);return;}ck.i=n;renderCook();}
+function closeCook(){$('cook').style.display='none';}
+$('ckPrev').onclick=function(){cookGo(-1);};$('ckNext').onclick=function(){cookGo(1);};$('ckClose').onclick=closeCook;
+$('ckTm').addEventListener('click',function(e){var m=e.target.getAttribute('data-tm');if(!m)return;unlockAudio();addTimer(+m*60,ck.r.name);toast('Таймер на '+m+' мин запущен');});
+$('cook').addEventListener('touchstart',function(e){tx0=e.changedTouches[0].clientX;},false);
+$('cook').addEventListener('touchend',function(e){if(tx0===null)return;var dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>70)cookGo(dx<0?1:-1);},false);
+document.addEventListener('keydown',function(e){if($('cook').style.display!=='flex')return;if(e.keyCode===39)cookGo(1);else if(e.keyCode===37)cookGo(-1);else if(e.keyCode===27)closeCook();});
+
+/* ---------- «Приготовил»: списание ---------- */
+var UNIT={'г':['г',1],'кг':['г',1000],'мл':['мл',1],'л':['мл',1000],'шт':['шт',1],'уп':['уп',1]};
+function guess(line,it,f){var m=line.match(/\s[—–-]\s.*?(\d+(?:[.,]\d+)?)\s*(кг|г|мл|л|шт|уп)(?![а-я])/);if(!m)return 0;var a=UNIT[m[2]],b=UNIT[it.unit];if(!a||!b||a[0]!==b[0])return 0;var v=parseFloat(m[1].replace(',','.'))*f*a[1]/b[1];return Math.min(it.qty,Math.round(v*100)/100);}
+var dn=null;
+function openDone(r){
+ var f=(rServ||r.serv||1)/(r.serv||1),rows={},order=[];
+ lines(r.ing).forEach(function(l){if(/:$/.test(l))return;var it=findStock(l);if(!it)return;if(!rows[it.id]){rows[it.id]={it:it,v:0,src:[]};order.push(it.id);}rows[it.id].v+=guess(l,it,f);rows[it.id].src.push(scaleLine(l,f));});
+ dn={r:r,ids:order};
+ var h='<h2>Списать продукты</h2><p class="note">«'+esc(r.name)+'». Проверьте, сколько ушло, и поправьте при необходимости. Ноль — не списывать.</p>';
+ h+=order.length?order.map(function(id){var o=rows[id],it=o.it;return '<div class="dn" data-id="'+id+'"><div class="dn-t"><b>'+esc(it.name)+'</b><small>есть '+esc(qtyTxt(it))+' · в рецепте: '+esc(o.src.join('; '))+'</small></div><input type="number" step="any" min="0" inputmode="decimal" value="'+(Math.round(Math.min(o.v,it.qty)*100)/100)+'"><span class="u">'+esc(it.unit)+'</span><button type="button" data-a="all">Всё</button></div>';}).join(''):'<div class="empty">В запасах нет продуктов из этого рецепта.</div>';
+ h+='<label class="cb"><input type="checkbox" id="dnShop" checked>Закончившееся добавить в покупки</label><div class="row"><button type="button" data-a="x">Отмена</button>'+(order.length?'<button type="button" data-a="ok" class="acc">Списать</button>':'')+'</div>';
+ $('dlgIn').innerHTML=h;$('dlg').style.display='flex';
+}
+$('dlg').addEventListener('click',function(e){
+ var b=e.target,a=b.getAttribute&&b.getAttribute('data-a');
+ if(b===this||a==='x'){this.style.display='none';return;}
+ if(a==='all'){var row=rowOf(b),it=null;db.items.forEach(function(x){if(x.id===row.getAttribute('data-id'))it=x;});if(it)row.getElementsByTagName('input')[0].value=it.qty;return;}
+ if(a==='ok'){
+  var rowsEl=$('dlgIn').getElementsByClassName('dn'),toShop=$('dnShop').checked,n=0;
+  snapshot('Списано по рецепту «'+dn.r.name+'»');
+  for(var i=0;i<rowsEl.length;i++){var id=rowsEl[i].getAttribute('data-id'),v=parseFloat(String(rowsEl[i].getElementsByTagName('input')[0].value).replace(',','.'))||0;if(v<=0)continue;
+   db.items.forEach(function(it,ix){if(it.id!==id)return;n++;it.qty=Math.round((it.qty-v)*100)/100;if(it.qty<=0){db.items.splice(ix,1);if(toShop)addShop(it.name);}});}
+  this.style.display='none';save();render();if(!n)$('toast').style.display='none';
+ }
+});
+function openRForm(r){
+ rEdit=r?r.id:null;$('rfTitle').textContent=r?'Изменить рецепт':'Новый рецепт';
+ $('rName').value=r?r.name:'';$('rCat').value=r?r.cat:'Основное';$('rServ').value=r?r.serv:2;$('rTime').value=r&&r.time?r.time:'';$('rIng').value=r?r.ing:'';$('rNote').value=r&&r.note?r.note:'';$('rSteps').value=r?r.steps:'';
+ $('rView').style.display='none';$('rForm').style.display='block';window.scrollTo(0,$('rForm').offsetTop-10);$('rName').focus();
+}
+function closeRForm(){$('rForm').style.display='none';$('rView').style.display='block';}
+$('rNew').onclick=function(){openRForm(null);};
+$('rCancel').onclick=closeRForm;
+$('rForm').addEventListener('submit',function(e){
+ e.preventDefault();var name=$('rName').value.trim();if(!name)return;
+ var d={name:name,cat:$('rCat').value,serv:Math.max(1,parseInt($('rServ').value,10)||1),time:parseInt($('rTime').value,10)||0,ing:$('rIng').value.trim(),note:$('rNote').value.trim(),steps:$('rSteps').value.trim()};
+ if(rEdit){var r=getRec(rEdit);for(var k in d)r[k]=d[k];delete r.s;rSel=rEdit;}
+ else{d.id=uid();db.recipes.push(d);rSel=d.id;}
+ rServ=null;save();closeRForm();render();
+});
+
+/* ---------- таймеры ---------- */
+var timers=load(TKEY)||[],actx=null,ringing=null,ringIv=null;
+function saveT(){store(TKEY,timers);}
+function clock(ms){var s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+pad(m):m)+':'+pad(x);}
+function remain(t){return t.paused?t.left:t.end-Date.now();}
+function nextTimer(){var best=null;timers.forEach(function(t){if(t.done)return;var ms=remain(t);if(!best||ms<best.ms)best={t:t,ms:ms};});return best;}
+function addTimer(sec,name){if(sec<=0)return;timers.push({id:uid(),name:name||'Таймер',total:sec*1000,end:Date.now()+sec*1000,paused:false,left:0,done:false});saveT();renderTimers();renderSum();}
+function unlockAudio(){
+ try{if(!actx){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;actx=new AC();}
+ if(actx.state==='suspended'&&actx.resume)actx.resume();
+ var o=actx.createOscillator(),g=actx.createGain();g.gain.value=0;o.connect(g);g.connect(actx.destination);o.start(0);o.stop(actx.currentTime+0.05);}catch(e){}
+}
+document.addEventListener('touchend',unlockAudio,false);document.addEventListener('click',unlockAudio,false);
+function beep(){
+ if(!actx)return;try{for(var i=0;i<3;i++){var o=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime+i*0.32;o.type='square';o.frequency.value=880;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.4,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+0.22);o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+0.25);}}catch(e){}
+}
+function ring(t){ringing=t.id;$('alarmT').textContent=t.name;$('alarm').style.display='flex';beep();clearInterval(ringIv);ringIv=setInterval(beep,1500);document.title='Готово: '+t.name;}
+$('alarmOk').onclick=function(){clearInterval(ringIv);$('alarm').style.display='none';document.title='Кухня: продукты';timers=timers.filter(function(t){return t.id!==ringing;});ringing=null;saveT();renderTimers();renderSum();var d=timers.filter(function(t){return t.done;})[0];if(d)ring(d);};
+function renderTimers(){
+ if(!timers.length){$('tList').innerHTML='<div class="empty">Нет запущенных таймеров. Выберите время или нажмите кнопку таймера в шаге рецепта.</div>';return;}
+ $('tList').innerHTML=timers.map(function(t){var ms=remain(t),p=t.done?100:Math.min(100,Math.max(0,100-ms/t.total*100));return '<div class="tr'+(t.paused?' ps':'')+(t.done?' dn':'')+'" data-id="'+t.id+'"><div class="hd"><b>'+esc(t.name)+'</b><span class="note">из '+clock(t.total)+'</span></div><div class="left" data-l="1">'+(t.done?'Готово':clock(ms))+'</div><div class="pb"><i style="width:'+p.toFixed(1)+'%"></i></div><div class="bt">'+(t.done?'':'<button type="button" data-a="pz">'+(t.paused?'Продолжить':'Пауза')+'</button><button type="button" data-a="p1">+1 мин</button>')+'<button type="button" data-a="st">'+(t.done?'Убрать':'Стоп')+'</button></div></div>';}).join('');
+}
+function tick(){
+ if($('cook').style.display==='flex'){var ct=nextTimer();$('ckRun').textContent=ct?clock(ct.ms)+' · '+ct.t.name:'';}
+ var changed=false;
+ timers.forEach(function(t){if(!t.done&&!t.paused&&t.end<=Date.now()){t.done=true;changed=true;if(!ringing)ring(t);}});
+ if(changed){saveT();renderTimers();}
+ var rows=$('tList').getElementsByClassName('tr');
+ for(var i=0;i<rows.length;i++){var t=null,id=rows[i].getAttribute('data-id');timers.forEach(function(x){if(x.id===id)t=x;});if(!t||t.done)continue;var ms=remain(t);rows[i].querySelector('.left').textContent=clock(ms);rows[i].querySelector('.pb i').style.width=Math.min(100,Math.max(0,100-ms/t.total*100)).toFixed(1)+'%';}
+ var st=$('sumT'),nt=nextTimer();
+ if(nt&&st){st.getElementsByTagName('b')[0].textContent=clock(nt.ms);}else if(!!nt!==!!st){renderSum();}
+}
+$('tList').addEventListener('click',function(e){
+ var a=e.target.getAttribute('data-a');if(!a)return;var id=rowOf(e.target).getAttribute('data-id'),t=null;timers.forEach(function(x){if(x.id===id)t=x;});if(!t)return;
+ if(a==='pz'){if(t.paused){t.end=Date.now()+t.left;t.paused=false;}else{t.left=t.end-Date.now();t.paused=true;}}
+ else if(a==='p1'){if(t.paused)t.left+=60000;else t.end+=60000;t.total+=60000;}
+ else if(a==='st'){timers=timers.filter(function(x){return x.id!==id;});}
+ saveT();renderTimers();renderSum();
+});
+var PRE=[[1],[3],[5],[10],[15],[20],[30],[45],[60],[4,'Яйцо всмятку'],[9,'Яйцо вкрутую'],[18,'Рис']];
+$('tQuick').innerHTML=PRE.map(function(p){return '<button type="button" data-m="'+p[0]+'" data-n="'+(p[1]||'')+'">'+(p[1]?p[1]+' · '+p[0]+' мин':p[0]+' мин')+'</button>';}).join('');
+function tPrev(){var m=parseInt($('tMin').value,10)||0,s=parseInt($('tSec').value,10)||0;$('tPrev').textContent=clock((m*60+s)*1000);}
+$('tMin').addEventListener('input',tPrev);$('tSec').addEventListener('input',tPrev);
+$('tQuick').addEventListener('click',function(e){var b=e.target;if(b.tagName!=='BUTTON')return;unlockAudio();addTimer(+b.getAttribute('data-m')*60,b.getAttribute('data-n')||(b.getAttribute('data-m')+' мин'));});
+$('tForm').addEventListener('submit',function(e){e.preventDefault();unlockAudio();var m=parseInt($('tMin').value,10)||0,s=parseInt($('tSec').value,10)||0;addTimer(m*60+s,$('tName').value.trim()||clock((m*60+s)*1000));$('tName').value='';});
+
+/* ---------- калькулятор ---------- */
+var expr='',lastRes=null;
+function showExpr(){return expr.replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−').replace(/\./g,',');}
+function calc(s){
+ var toks=s.match(/\d+(?:\.\d*)?|\.\d+|[-+*\/]/g);if(!toks)return NaN;
+ var out=[],ops=[],prec={'+':1,'-':1,'*':2,'/':2},prev=null;
+ for(var i=0;i<toks.length;i++){var t=toks[i];
+  if(/[\d.]/.test(t[0])){out.push(parseFloat(t));}
+  else{if((prev===null||/[-+*\/]/.test(prev))&&t==='-'){out.push(0);ops.push('u');prev=t;continue;}
+   while(ops.length&&(ops[ops.length-1]==='u'||prec[ops[ops.length-1]]>=prec[t]))apply(out,ops.pop());ops.push(t);}
+  prev=t;}
+ while(ops.length)apply(out,ops.pop());
+ return out.length===1?out[0]:NaN;
+}
+function apply(out,op){var b=out.pop(),a=out.pop();if(op==='u'){out.push(-b);return;}out.push(op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:a/b);}
+function renderCalc(){$('cEx').textContent=showExpr();var v=expr?calc(expr.replace(/[-+*\/]$/,'')):0;$('cRs').textContent=expr===''?(lastRes!==null?num(lastRes,6):'0'):(isFinite(v)?num(v,6):'—');}
+$('keys').addEventListener('click',function(e){
+ var k=e.target.getAttribute('data-k');if(!k)return;
+ if(k==='C'){expr='';lastRes=null;}
+ else if(k==='B'){expr=expr.slice(0,-1);}
+ else if(k==='='){if(!expr)return;var shown=showExpr();var v=calc(expr.replace(/[-+*\/]$/,''));if(isFinite(v)){lastRes=Math.round(v*1e9)/1e9;expr='';$('cEx').textContent=shown+' =';$('cRs').textContent=num(lastRes,6);}else{$('cRs').textContent='—';}return;}
+ else if(/[-+*\/]/.test(k)){if(expr===''){if(lastRes!==null)expr=String(lastRes);else if(k!=='-')return;}if(/[-+*\/]$/.test(expr))expr=expr.slice(0,-1);expr+=k;}
+ else if(k==='.'){var seg=expr.split(/[-+*\/]/).pop();if(seg.indexOf('.')>-1)return;expr+=seg===''?'0.':'.';}
+ else{expr+=k;}
+ renderCalc();
+});
+
+/* ---------- перевод мер ---------- */
+var UNITS=[['г','m',1],['кг','m',1000],['унция (oz)','m',28.35],['фунт (lb)','m',453.6],['мл','v',1],['л','v',1000],['чайная ложка','v',5],['десертная ложка','v',10],['столовая ложка','v',15],['стакан 250 мл','v',250],['гранёный стакан 200 мл','v',200],['чашка США (cup)','v',240],['жидкая унция (fl oz)','v',29.57]];
+var PRODS=[['—',0],['Вода',1],['Молоко',1.03],['Сливки, кефир, сметана',1.0],['Масло растительное',0.92],['Мёд',1.4],['Мука пшеничная',0.64],['Сахар',0.8],['Сахарная пудра',0.72],['Соль',1.2],['Крахмал',0.72],['Манка',0.8],['Рис',0.8],['Гречка',0.84],['Овсяные хлопья',0.36],['Какао',0.5],['Масло сливочное (растопл.)',0.91]];
+function opt(arr){return arr.map(function(u,i){return '<option value="'+i+'">'+u[0]+'</option>';}).join('');}
+$('uFrom').innerHTML=opt(UNITS);$('uTo').innerHTML=opt(UNITS);$('uProd').innerHTML=opt(PRODS);
+$('uFrom').value='9';$('uTo').value='0';$('uProd').value='6';
+function conv(){
+ var v=parseFloat(String($('uVal').value).replace(',','.')),a=UNITS[+$('uFrom').value],b=UNITS[+$('uTo').value],p=PRODS[+$('uProd').value],res=NaN,hint='';
+ if(!isFinite(v)){$('uRes').textContent='—';return;}
+ var base=v*a[2];
+ if(a[1]===b[1])res=base/b[2];
+ else if(p[1]){res=(a[1]==='v'?base*p[1]:base/p[1])/b[2];hint='Для продукта «'+p[0]+'», приблизительно.';}
+ else hint='Чтобы перевести объём в вес, выберите продукт.';
+ $('uRes').textContent=isFinite(res)?num(v,3)+' '+a[0]+' = '+num(res,res<10?2:0)+' '+b[0]:'—';
+ $('uHint').textContent=hint;
+ if(p[1]){var rows=[['1 чайная ложка',5],['1 столовая ложка',15],['1 стакан 250 мл',250],['1 гранёный стакан',200]];$('uTable').innerHTML='<table><tr><th>'+esc(p[0])+'</th><th style="text-align:right">граммов</th></tr>'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td class="n">≈ '+num(r[1]*p[1],0)+' г</td></tr>';}).join('')+'</table>';}
+ else $('uTable').innerHTML='';
+}
+['uVal','uFrom','uTo','uProd'].forEach(function(id){$(id).addEventListener('input',conv);$(id).addEventListener('change',conv);});
+$('uSwap').onclick=function(){var f=$('uFrom').value;$('uFrom').value=$('uTo').value;$('uTo').value=f;conv();};
+$('tC').addEventListener('input',function(){var c=parseFloat(this.value);$('tF').value=isFinite(c)?Math.round(c*9/5+32):'';});
+$('tF').addEventListener('input',function(){var f=parseFloat(this.value);$('tC').value=isFinite(f)?Math.round((f-32)*5/9):'';});
+
+/* ---------- резервная копия ---------- */
 $('bCopy').onclick=function(){var t=$('tBak');t.focus();t.select();try{t.setSelectionRange(0,t.value.length);}catch(e){}var ok=false;try{ok=document.execCommand('copy');}catch(e){}$('bakMsg').textContent=ok?'Скопировано. Вставьте в «Заметки».':'Текст выделен — нажмите «Скопировать» в меню.';};
-$('bLoad').onclick=function(){try{var d=JSON.parse($('tBak').value);if(!d.items||!d.shop)throw 0;snapshot('Данные загружены');db=d;save();render();$('bakMsg').textContent='Готово.';}catch(e){$('bakMsg').textContent='Не получилось прочитать текст. Проверьте, что он скопирован целиком.';}};
+$('bLoad').onclick=function(){try{var d=JSON.parse($('tBak').value);if(!d.items||!d.shop)throw 0;if(!d.recipes)d.recipes=[];snapshot('Данные загружены');db=d;save();render();$('bakMsg').textContent='Готово.';}catch(e){$('bakMsg').textContent='Не получилось прочитать текст. Проверьте, что он скопирован целиком.';}};
 
-render();
+/* ---------- синхронизация через GitHub Gist ---------- */
+var SKEY='kitchen-sync-v1',cfg=load(SKEY)||{},syncing=false,again=false,syncT=null;
+function hhmm(){var d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes());}
+function syMsg(t,bad){$('syMsg').textContent=t;$('syMsg').className='note sy-st'+(bad?' bad':'');$('syBadge').textContent=cfg.gist&&!bad?'· вкл.':'';}
+function api(method,path,body){
+ var o={method:method,headers:{'Authorization':'token '+cfg.token,'Accept':'application/vnd.github.v3+json'}};
+ if(body){o.body=JSON.stringify(body);o.headers['Content-Type']='application/json';}
+ return fetch('https://api.github.com'+path,o).then(function(r){if(!r.ok){var e=new Error('http '+r.status);e.status=r.status;throw e;}return r.json();});
+}
+function errText(e){return e&&e.status===401?'Токен не подходит — проверьте его.':e&&e.status===404?'Хранилище не найдено — проверьте ID и что у токена есть право gist.':e&&e.message==='nofile'?'В этом хранилище нет данных кухни.':'Нет связи с GitHub — повторю позже.';}
+function readGist(g){var f=g.files&&g.files['kitchen.json'];if(!f)throw new Error('nofile');return JSON.parse(f.content);}
+function scheduleSync(){if(!cfg.gist)return;clearTimeout(syncT);syncT=setTimeout(syncNow,1500);}
+function prepFirst(remote){
+ var names={};(remote.recipes||[]).forEach(function(r){names[r.name.toLowerCase()]=1;});
+ db.recipes=db.recipes.filter(function(r){return !names[r.name.toLowerCase()];});
+ db.items=db.items.filter(function(it){return !it.s;});db.shop=db.shop.filter(function(x){return !x.s;});
+ takeSnap();
+}
+function syncNow(){
+ if(!cfg.token||!cfg.gist)return;
+ if(syncing){again=true;return;}
+ syncing=true;syMsg('Синхронизация…');
+ api('GET','/gists/'+encodeURIComponent(cfg.gist)+'?nc='+Date.now()).then(function(g){
+  var remote=readGist(g);
+  if(cfg.fresh){prepFirst(remote);cfg.fresh=false;store(SKEY,cfg);}
+  var before=canon(db),m=merge(db,remote),mc=canon(m);
+  db=m;takeSnap();store(KEY,db);if(mc!==before)render();
+  if(mc!==canon(remote))return api('PATCH','/gists/'+encodeURIComponent(cfg.gist),{files:{'kitchen.json':{content:JSON.stringify(db)}}});
+ }).then(function(){cfg.last=Date.now();store(SKEY,cfg);syMsg('Синхронизировано в '+hhmm()+'. ID хранилища: '+cfg.gist);})
+ .catch(function(e){syMsg(errText(e),true);})
+ .then(function(){syncing=false;if(again){again=false;setTimeout(syncNow,300);}});
+}
+function readCfgInputs(){var t=$('syToken').value.trim();if(t)cfg.token=t;var g=$('syGist').value.trim();if(g)cfg.gist=g.replace(/^.*\//,'');}
+$('syCreate').onclick=function(){
+ readCfgInputs();if(!cfg.token){syMsg('Сначала вставьте токен.',true);return;}
+ if(!window.fetch){syMsg('Этот браузер не поддерживает синхронизацию.',true);return;}
+ syMsg('Создаю хранилище…');
+ api('POST','/gists',{description:'Кухня — продукты, покупки, рецепты',public:false,files:{'kitchen.json':{content:JSON.stringify(db)}}})
+ .then(function(g){cfg.gist=g.id;cfg.fresh=false;store(SKEY,cfg);$('syToken').value='';$('syGist').value=g.id;syMsg('Готово! ID хранилища: '+g.id+' — введите его на других устройствах.');})
+ .catch(function(e){syMsg(errText(e),true);});
+};
+$('syConnect').onclick=function(){
+ readCfgInputs();if(!cfg.token||!cfg.gist){syMsg('Нужны и токен, и ID хранилища.',true);return;}
+ cfg.fresh=true;store(SKEY,cfg);$('syToken').value='';syncNow();
+};
+$('syNow').onclick=function(){if(!cfg.gist){syMsg('Синхронизация не настроена.',true);return;}syncNow();};
+$('syOff').onclick=function(){cfg={};store(SKEY,cfg);$('syGist').value='';syMsg('Отключено. Данные остались на этом устройстве.');};
+if(cfg.gist){$('syGist').value=cfg.gist;syMsg(cfg.last?'Последняя синхронизация: '+new Date(cfg.last).toLocaleString('ru-RU'):'Подключено.');}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)syncNow();});
+setInterval(function(){if(!document.hidden)syncNow();},20000);
+
+/* ---------- старт ---------- */
+takeSnap();
+if(db.recipes.length)rSel=db.recipes[0].id;
+render();renderTimers();renderCalc();conv();
+var v0=load(VKEY);if(v0&&$('v-'+v0))show(v0);
+setInterval(tick,500);
+syncNow();
 setInterval(render,3600000);
 })();
 </script>
