@@ -42,7 +42,7 @@ button:focus,input:focus,select:focus,textarea:focus{outline:3px solid var(--acc
 <header class="top">
   <h1>Что есть на кухне</h1>
   <div class="sum" id="sum"></div>
-  <nav class="tabs" id="tabs"><button type="button" data-v="stock" class="on">Запасы</button><button type="button" data-v="shop">Купить <span id="shopN"></span></button><button type="button" data-v="rec">Рецепты</button><button type="button" data-v="tmr">Таймер</button><button type="button" data-v="calc">Калькулятор</button></nav>
+  <nav class="tabs" id="tabs"><button type="button" data-v="stock" class="on">Запасы</button><button type="button" data-v="shop">Купить <span id="shopN"></span></button><button type="button" data-v="rec">Рецепты</button><button type="button" data-v="tmr">Таймер</button><button type="button" data-v="calc">Калькулятор</button><button type="button" data-v="exp">Расходы</button></nav>
 </header>
 
 <style>
@@ -299,6 +299,74 @@ td.n{text-align:right;white-space:nowrap;font-weight:600}
 </section>
 
 <style>
+.qrbtn{display:block;width:100%;text-align:center;background:var(--acc);border:1px solid var(--acc);color:#fff;font-weight:700;border-radius:12px;padding:16px 10px;font-size:19px;cursor:pointer}
+.qrbtn small{display:block;font-weight:400;font-size:14px;opacity:.9}
+#qrFile{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.mon{display:flex;-webkit-box-align:center;align-items:center;margin-bottom:6px}
+.mon b{-webkit-flex:1;flex:1;text-align:center;font-size:20px}
+.mon button{width:48px;padding:0;font-size:22px}
+.tot{font-size:46px;font-weight:700;line-height:1.1;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dlt{text-align:center;color:var(--mute);font-size:15px;margin:4px 0 12px}
+.dlt .up{color:var(--red);font-weight:700}.dlt .dn2{color:var(--grn);font-weight:700}
+.split{display:flex;margin:0 -4px 14px}.split div{-webkit-flex:1;flex:1;margin:0 4px;background:var(--bg);border-radius:12px;padding:10px 12px}
+.split b{display:block;font-size:20px;white-space:nowrap}.split span{font-size:13px;color:var(--mute)}
+.bars .br{display:flex;-webkit-box-align:center;align-items:center;margin:6px 0;font-size:14px;cursor:pointer}
+.bars .br span{width:72px;color:var(--mute)}
+.bars .br i{display:block;height:18px;background:var(--blue);border-radius:4px;min-width:2px}
+.bars .br.cur i{background:var(--acc)}
+.bars .br em{font-style:normal;margin-left:8px;white-space:nowrap;font-weight:600}
+.bars .br>div{-webkit-flex:1;flex:1;display:flex;-webkit-box-align:center;align-items:center;min-width:0}
+.rcp{display:flex;-webkit-box-align:center;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.rcp .d{width:56px;color:var(--mute);font-size:14px}
+.rcp .w{-webkit-flex:1;flex:1;min-width:0}.rcp .w small{display:block;color:var(--mute);font-size:13px}
+.rcp .s{font-weight:700;white-space:nowrap;margin:0 8px}
+.rcp button{width:40px;padding:0}
+.ri{display:flex;-webkit-box-align:center;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:8px 0}
+.ri>input[type=checkbox]{width:24px;height:24px;margin-right:10px;-webkit-flex:none;flex:none}
+.ri .nm2{-webkit-flex:1;flex:1;min-width:160px}
+.ri .nm2 input{min-height:40px;font-size:16px}
+.ri .nm2 small{color:var(--mute);font-size:13px}
+.ri select{width:auto;min-height:40px;font-size:15px;margin-left:8px;max-width:180px}
+.ri input[type=number]{width:72px;min-height:40px;margin-left:8px;font-size:16px;text-align:right}
+.ri .u2{margin-left:4px;color:var(--mute);width:26px}
+.ri input[type=date]{width:150px;min-height:40px;margin-left:8px;font-size:15px}
+.ri.off{opacity:.45}
+.dlg-in.wide{max-width:900px}
+.ri select{max-width:160px}
+@media (max-width:600px){.ri select{margin-left:34px;margin-top:6px}.tot{font-size:38px}}
+</style>
+<section id="v-exp" class="grid view">
+  <div class="side">
+    <div class="card">
+      <h2>Добавить чек</h2>
+      <label class="qrbtn" for="qrFile">Сфотографировать QR-код чека<small>или выбрать фото из галереи</small></label>
+      <input type="file" id="qrFile" accept="image/*">
+      <p class="note sy-st" id="qrMsg"></p>
+      <details>
+        <summary>Ввести расход вручную</summary>
+        <form id="fExp" autocomplete="off">
+          <div class="row"><div><label for="eSum">Сумма, ₽</label><input type="number" id="eSum" step="0.01" min="0" inputmode="decimal" required></div><div><label for="eDate">Дата</label><input type="date" id="eDate"></div></div>
+          <label for="eShop">Магазин или комментарий</label><input type="text" id="eShop" placeholder="Например, Пятёрочка">
+          <label for="eCat">На что</label><select id="eCat"><option value="food">Продукты</option><option value="house">Бытовая химия и мелочи</option></select>
+          <button type="submit" class="main-btn">Добавить расход</button>
+        </form>
+      </details>
+      <details>
+        <summary>Сервис чеков (товары из чека)</summary>
+        <p class="note">Чтобы товары из чека сами попадали в запасы, зарегистрируйтесь на <a href="https://proverkacheka.com">proverkacheka.com</a>, в профиле нажмите «Изменить» → «Токен доступа к API» → «Генерировать» и вставьте токен сюда. Бесплатно — около 15 чеков в сутки. Без токена из чека берутся только дата и сумма.</p>
+        <label for="pcToken">Токен proverkacheka.com</label>
+        <input type="text" id="pcToken" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <div class="quick" style="margin-top:8px"><button type="button" id="pcSave" class="acc">Сохранить</button><button type="button" id="pcDel">Удалить токен</button></div>
+        <p class="note sy-st" id="pcMsg"></p>
+      </details>
+    </div>
+  </div>
+  <div class="wide">
+    <div class="card" id="expCard"></div>
+  </div>
+</section>
+
+<style>
 .cook{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg);z-index:45;display:none;-webkit-box-orient:vertical;flex-direction:column;padding:16px 20px 20px}
 .ck-top{display:flex;-webkit-box-align:center;align-items:center}
 .ck-top b{-webkit-flex:1;flex:1;font-size:20px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -411,6 +479,7 @@ if(!db||!db.items){db={items:[
  {id:uid(),name:'Пельмени',place:'Морозилка',qty:2,unit:'уп',exp:plus(60),s:1},
  {id:uid(),name:'Гречка',place:'Шкаф',qty:1,unit:'кг',exp:'',s:1}],shop:[{id:uid(),name:'Яйца',done:false,s:1},{id:uid(),name:'Хлеб',done:true,s:1}]};}
 if(!db.shop)db.shop=[];
+if(!db.receipts)db.receipts=[];
 if(!db.recipes)db.recipes=[];
 var REC_VER=3;
 if((db.recVer||0)<REC_VER){
@@ -421,7 +490,7 @@ if((db.recVer||0)<REC_VER){
  db.recVer=REC_VER;try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
 }
 /* ---------- учёт изменений для синхронизации ---------- */
-var SYNC_KEYS=['items','shop','recipes'],snap={};
+var SYNC_KEYS=['items','shop','recipes','receipts'],snap={};
 if(!db.del)db.del={};
 function strip(r){var c=r.t;delete r.t;var j=JSON.stringify(r);if(c!==undefined)r.t=c;return j;}
 function takeSnap(){SYNC_KEYS.forEach(function(k){var m={};db[k].forEach(function(r){m[r.id]=strip(r);});snap[k]=m;});}
@@ -447,7 +516,7 @@ function save(){stamp();store(KEY,db);scheduleSync();}
 
 /* ---------- вкладки ---------- */
 function show(v){
- var vs=['stock','shop','rec','tmr','calc'];
+ var vs=['stock','shop','rec','tmr','calc','exp'];
  vs.forEach(function(x){$('v-'+x).className=$('v-'+x).className.replace(/\s*\bon\b/g,'')+(x===v?' on':'');});
  var bs=$('tabs').getElementsByTagName('button');for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-v')===v?'on':'';
  store(VKEY,v);
@@ -491,7 +560,7 @@ function renderShop(){
  $('shop').innerHTML=db.shop.length?db.shop.map(function(s){return '<div class="sh'+(s.done?' done':'')+'" data-id="'+s.id+'"><button type="button" class="ck" data-a="tog" aria-label="Отметить">'+(s.done?'✓':'')+'</button><div class="t">'+esc(s.name)+'</div>'+(s.done?'<button type="button" data-a="tostock">В запасы</button>':'')+'<button type="button" data-a="sdel" aria-label="Удалить">✕</button></div>';}).join(''):'<div class="empty">Список пуст</div>';
  $('bClear').style.display=db.shop.some(function(s){return s.done;})?'inline-block':'none';
 }
-function render(){renderSum();renderStock();renderShop();renderRecList();renderRecView();$('tBak').value=JSON.stringify(db);}
+function render(){renderSum();renderStock();renderShop();renderRecList();renderRecView();renderExp();$('tBak').value=JSON.stringify(db);}
 
 function snapshot(msg){undoState=JSON.stringify(db);$('toastT').textContent=msg;$('toast').style.display='flex';clearTimeout(undoTimer);undoTimer=setTimeout(function(){$('toast').style.display='none';},6000);}
 function toast(msg){undoState=null;$('toastT').textContent=msg;$('bUndo').style.display='none';$('toast').style.display='flex';clearTimeout(undoTimer);undoTimer=setTimeout(function(){$('toast').style.display='none';$('bUndo').style.display='';},3000);}
@@ -664,7 +733,7 @@ function openDone(r){
  var h='<h2>Списать продукты</h2><p class="note">«'+esc(r.name)+'». Проверьте, сколько ушло, и поправьте при необходимости. Ноль — не списывать.</p>';
  h+=order.length?order.map(function(id){var o=rows[id],it=o.it;return '<div class="dn" data-id="'+id+'"><div class="dn-t"><b>'+esc(it.name)+'</b><small>есть '+esc(qtyTxt(it))+' · в рецепте: '+esc(o.src.join('; '))+'</small></div><input type="number" step="any" min="0" inputmode="decimal" value="'+(Math.round(Math.min(o.v,it.qty)*100)/100)+'"><span class="u">'+esc(it.unit)+'</span><button type="button" data-a="all">Всё</button></div>';}).join(''):'<div class="empty">В запасах нет продуктов из этого рецепта.</div>';
  h+='<label class="cb"><input type="checkbox" id="dnShop" checked>Закончившееся добавить в покупки</label><div class="row"><button type="button" data-a="x">Отмена</button>'+(order.length?'<button type="button" data-a="ok" class="acc">Списать</button>':'')+'</div>';
- $('dlgIn').innerHTML=h;$('dlg').style.display='flex';
+ $('dlgIn').innerHTML=h;$('dlgIn').className='dlg-in';$('dlg').style.display='flex';
 }
 $('dlg').addEventListener('click',function(e){
  var b=e.target,a=b.getAttribute&&b.getAttribute('data-a');
@@ -789,6 +858,134 @@ function conv(){
 $('uSwap').onclick=function(){var f=$('uFrom').value;$('uFrom').value=$('uTo').value;$('uTo').value=f;conv();};
 $('tC').addEventListener('input',function(){var c=parseFloat(this.value);$('tF').value=isFinite(c)?Math.round(c*9/5+32):'';});
 $('tF').addEventListener('input',function(){var f=parseFloat(this.value);$('tC').value=isFinite(f)?Math.round((f-32)*5/9):'';});
+
+/* ---------- чеки и расходы ---------- */
+var MONTHS=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+var MSHORT=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+var PKEY='kitchen-receipt-v1',pc=load(PKEY)||{},expOff=0,jsqrP=null;
+function rub(x){var r=Math.round(x*100)/100,t=r%1?Math.abs(r).toFixed(2):String(Math.abs(r)),p=t.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ');return (r<0?'−':'')+p.join(',')+' ₽';}
+function ym(d){return d.slice(0,7);}
+function monthKey(off){var d=new Date();d=new Date(d.getFullYear(),d.getMonth()+off,1);return d.getFullYear()+'-'+pad(d.getMonth()+1);}
+function monthName(k){var p=k.split('-');return MONTHS[+p[1]-1]+' '+p[0];}
+function renderExp(){
+ var k=monthKey(expOff),pk=monthKey(expOff-1),list=db.receipts.filter(function(r){return ym(r.date)===k;}).sort(function(a,b){return a.date<b.date?1:-1;});
+ var sumM=function(key){var t=0;db.receipts.forEach(function(r){if(ym(r.date)===key)t+=r.sum;});return t;};
+ var tot=sumM(k),prev=sumM(pk),food=0,house=0;list.forEach(function(r){food+=r.food!=null?r.food:r.sum;house+=r.house||0;});
+ var dl='';if(prev>0&&tot>0){var pct=Math.round((tot-prev)/prev*100);dl=pct===0?'как в прошлом месяце':'<span class="'+(pct>0?'up':'dn2')+'">'+(pct>0?'на '+pct+'% больше':'на '+(-pct)+'% меньше')+'</span>, чем в '+MONTHS[+pk.split('-')[1]-1].toLowerCase().replace(/ь$/,'е').replace(/й$/,'е').replace(/т$/,'те')+' ('+rub(prev)+')';}else if(prev>0)dl='в прошлом месяце: '+rub(prev);
+ var keys=[];for(var i=5;i>=0;i--)keys.push(monthKey(expOff-i));
+ var vals=keys.map(sumM),mx=Math.max.apply(null,vals.concat([1]));
+ var bars=keys.map(function(key,i){var p=key.split('-');return '<div class="br'+(key===k?' cur':'')+'" data-k="'+(i-5)+'"><span>'+MSHORT[+p[1]-1]+' '+p[0].slice(2)+'</span><div><i style="width:'+(vals[i]/mx*100).toFixed(1)+'%"></i><em>'+(vals[i]?rub(Math.round(vals[i])):'—')+'</em></div></div>';}).join('');
+ var rows=list.length?list.map(function(r){var d=parse(r.date);return '<div class="rcp" data-id="'+r.id+'"><div class="d">'+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'</div><div class="w">'+esc(r.shop||(r.src==='qr'?'Чек':'Расход'))+'<small>'+(r.n?r.n+' '+word(r.n,'товар','товара','товаров')+' · ':'')+(r.house?'химия и мелочи '+rub(r.house):(r.cat==='house'?'химия и мелочи':'продукты'))+'</small></div><div class="s">'+rub(r.sum)+'</div><button type="button" data-a="rdel" aria-label="Удалить">✕</button></div>';}).join(''):'<div class="empty">В этом месяце расходов пока нет. Сфотографируйте QR-код чека или добавьте расход вручную.</div>';
+ $('expCard').innerHTML='<div class="mon"><button type="button" data-a="mp" aria-label="Предыдущий месяц">‹</button><b>'+monthName(k)+'</b><button type="button" data-a="mn" aria-label="Следующий месяц"'+(expOff>=0?' disabled':'')+'>›</button></div>'
+  +'<div class="tot">'+rub(Math.round(tot*100)/100)+'</div><div class="dlt">'+(dl||'&nbsp;')+'</div>'
+  +'<div class="split"><div><b>'+rub(Math.round(food))+'</b><span>продукты</span></div><div><b>'+rub(Math.round(house))+'</b><span>бытовая химия и мелочи</span></div></div>'
+  +'<h3 style="margin:6px 0">Последние 6 месяцев</h3><div class="bars">'+bars+'</div>'
+  +'<h3 style="margin:18px 0 4px">Чеки и расходы за месяц</h3>'+rows;
+}
+$('expCard').addEventListener('click',function(e){
+ var t=e.target,a=t.getAttribute('data-a'),br=t;while(br&&br!==this&&!(br.className&&/\bbr\b/.test(br.className)))br=br.parentNode;
+ if(a==='mp'){expOff--;renderExp();return;}if(a==='mn'){if(expOff<0)expOff++;renderExp();return;}
+ if(a==='rdel'){var id=rowOf(t).getAttribute('data-id'),r=null;db.receipts.forEach(function(x){if(x.id===id)r=x;});if(!r)return;snapshot('Расход '+rub(r.sum)+' удалён');db.receipts=db.receipts.filter(function(x){return x.id!==id;});save();render();return;}
+ if(br&&br!==this){expOff+=+br.getAttribute('data-k');renderExp();}
+});
+$('eDate').value=iso(new Date());
+$('fExp').addEventListener('submit',function(e){e.preventDefault();var v=parseFloat(String($('eSum').value).replace(',','.'));if(!(v>0))return;var cat=$('eCat').value;
+ db.receipts.push({id:uid(),date:$('eDate').value||iso(new Date()),sum:Math.round(v*100)/100,shop:$('eShop').value.trim(),cat:cat,food:cat==='food'?v:0,house:cat==='house'?v:0,src:'manual'});
+ $('eSum').value='';$('eShop').value='';save();expOff=0;render();toast('Расход добавлен');});
+
+/* токен сервиса чеков — хранится только на этом устройстве */
+function pcState(){$('pcMsg').textContent=pc.token?'Токен сохранён на этом устройстве.':'Токен не задан — из чека берутся только дата и сумма.';$('pcMsg').className='note sy-st';}
+$('pcSave').onclick=function(){var t=$('pcToken').value.trim();if(!t)return;pc.token=t;store(PKEY,pc);$('pcToken').value='';pcState();};
+$('pcDel').onclick=function(){pc={};store(PKEY,pc);pcState();};
+pcState();
+
+/* разбор QR-кода чека: t=20241005T1830&s=1234.50&fn=...&i=...&fp=...&n=1 */
+function parseQR(txt){
+ var q={};String(txt).replace(/^.*\?/,'').split('&').forEach(function(p){var kv=p.split('=');if(kv.length===2)q[kv[0].toLowerCase()]=decodeURIComponent(kv[1]);});
+ if(!q.t||!q.s)return null;var m=q.t.match(/^(\d{4})(\d{2})(\d{2})T?(\d{2})?(\d{2})?/);if(!m)return null;
+ var sum=parseFloat(q.s.replace(',','.'));if(!(sum>0))return null;
+ return {date:m[1]+'-'+m[2]+'-'+m[3],time:(m[4]||'00')+':'+(m[5]||'00'),sum:sum,key:[q.fn,q.i,q.fp].join('-'),raw:txt};
+}
+function loadJsQR(){if(window.jsQR)return Promise.resolve();if(jsqrP)return jsqrP;jsqrP=new Promise(function(ok,bad){var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';sc.onload=ok;sc.onerror=function(){jsqrP=null;bad(new Error('lib'));};document.head.appendChild(sc);});return jsqrP;}
+function qrMsg(t,bad){$('qrMsg').textContent=t;$('qrMsg').className='note sy-st'+(bad?' bad':'');}
+function decodeImg(img){
+ var sizes=[1000,1500,700,2000],c=document.createElement('canvas'),ctx=c.getContext('2d'),W=img.naturalWidth||img.width,H=img.naturalHeight||img.height;
+ return new Promise(function(ok){(function next(i){if(i>=sizes.length){ok(null);return;}
+  var k=Math.min(1,sizes[i]/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k);c.width=w;c.height=h;ctx.drawImage(img,0,0,w,h);
+  var res=null;try{res=window.jsQR(ctx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'});}catch(e){}
+  if(res&&res.data&&parseQR(res.data)){ok(res.data);return;}
+  if(k===1&&i>0){ok(null);return;}setTimeout(function(){next(i+1);},30);})(0);});
+}
+$('qrFile').addEventListener('change',function(){
+ var f=this.files&&this.files[0];this.value='';if(!f)return;
+ qrMsg('Ищу QR-код на фото…');
+ loadJsQR().then(function(){return new Promise(function(ok,bad){var url=(window.URL||window.webkitURL).createObjectURL(f),img=new Image();img.onload=function(){ok(img);};img.onerror=function(){bad(new Error('img'));};img.src=url;});})
+ .then(decodeImg).then(function(txt){
+  if(!txt){qrMsg('QR-код не нашёлся. Сфотографируйте его крупнее и ровнее, при хорошем свете, — или введите расход вручную.',true);return;}
+  addReceipt(parseQR(txt));
+ }).catch(function(e){qrMsg(e&&e.message==='lib'?'Нужен интернет, чтобы загрузить распознавание QR-кодов. Попробуйте ещё раз.':'Не получилось открыть фото.',true);});
+});
+function addReceipt(q){
+ if(db.receipts.some(function(r){return r.key&&r.key===q.key;})){qrMsg('Этот чек уже добавлен ('+fmt(q.date)+', '+rub(q.sum)+').',true);return;}
+ var rec={id:uid(),key:q.key,date:q.date,time:q.time,sum:q.sum,food:q.sum,house:0,src:'qr',shop:''};
+ if(!pc.token){db.receipts.push(rec);save();expOff=0;render();qrMsg('Чек добавлен в расходы: '+fmt(q.date)+', '+rub(q.sum)+'. Чтобы товары тоже добавлялись сами, подключите сервис чеков ниже.');return;}
+ qrMsg('Чек найден: '+rub(q.sum)+'. Загружаю товары…');
+ var body='token='+encodeURIComponent(pc.token)+'&qrraw='+encodeURIComponent(q.raw);
+ fetch('https://proverkacheka.com/api/v1/check/get',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body})
+ .then(function(r){return r.json();}).then(function(j){
+  var code=j&&j.code,data=j&&j.data&&(j.data.json||j.data);
+  var items=data&&data.items;
+  if(code!==1||!items||!items.length){var why=code===3?'закончился дневной лимит сервиса':code===2?'сервис ещё не получил этот чек из налоговой — попробуйте позже':code===4?'сервис просит подождать перед повтором':code===0?'сервис не нашёл такой чек':(typeof j.data==='string'?j.data:'сервис не вернул товары');
+   db.receipts.push(rec);save();expOff=0;render();qrMsg('Сумма добавлена в расходы, но товары не загрузились: '+why+'.',true);return;}
+  rec.shop=String(data.user||data.retailPlace||'').replace(/\s+/g,' ').trim().slice(0,60);
+  openReceiptItems(rec,items);qrMsg('');
+ }).catch(function(){db.receipts.push(rec);save();expOff=0;render();qrMsg('Сумма добавлена в расходы. Сервис чеков не ответил из браузера, поэтому товары не загрузились — их можно добавить в запасы вручную.',true);});
+}
+
+/* товары из чека → запасы */
+var HOUSE_RE=/порош|гел[ья] для|средств|губк|пакет|фольг|салфет|туалетн|бумаг|мыло|шампун|зубн|освежит|капсул|отбел|кондиционер для бел|мешк|плен|плён|перчат|батар|ополаскив|дезодор|прокладк|подгуз|лампоч|спички/;
+var FREEZE_RE=/заморож|морожен|пельмен|вареник|наггетс|хинкал|блинчик/;
+var FRIDGE_RE=/молок|кефир|йогурт|сметан|творог|сыр(?![ьн]ик)|сливк|сливочн|колбас|сосиск|сардельк|ветчин|бекон|мяс|говяд|свинин|куриц|курин|бедр|грудк|фарш|рыб|филе|лосос|форел|сельд|яйц|яиц|майонез|кетчуп|ряженк|снежок|айран|масло слив|творожн|десерт|пудинг|тесто|сок(?![а-я])/;
+var FRIDGE_SHELF=[[/молок/,5],[/кефир|ряженк|снежок|айран/,5],[/йогурт|творожн|десерт|пудинг/,10],[/сметан/,7],[/творог/,5],[/сыр/,21],[/сливк/,7],[/колбас|ветчин/,10],[/сосиск|сардельк/,7],[/бекон/,10],[/фарш/,2],[/мяс|говяд|свинин|куриц|курин|бедр|грудк/,3],[/рыб|лосос|форел|филе/,2],[/сельд/,10],[/яйц|яиц/,25],[/майонез|кетчуп/,60],[/хлеб|батон|багет|лаваш/,4]];
+function cleanName(n){n=String(n).replace(/^[\s*№#\d.]+(?=[^\d\s])/,'').replace(/\s(вес\.?|весов\S*|кг\.?)\s*$/i,'').replace(/\s+/g,' ').trim().toLowerCase();return n.charAt(0).toUpperCase()+n.slice(1);}
+function guessPlace(n){var y=yo(n);if(HOUSE_RE.test(y))return HOUSE;if(FREEZE_RE.test(y))return 'Морозилка';if(shelfFor(n))return VEG;if(FRIDGE_RE.test(y))return 'Холодильник';return 'Шкаф';}
+function guessExp(n,place){if(place===HOUSE||place==='Морозилка'||place==='Шкаф'&&!/хлеб|батон|багет|лаваш/.test(yo(n)))return '';var s=shelfFor(n);if(s)return plus(s.d);var y=yo(n);for(var i=0;i<FRIDGE_SHELF.length;i++)if(FRIDGE_SHELF[i][0].test(y))return plus(FRIDGE_SHELF[i][1]);return '';}
+function guessQty(n,q){
+ var m=yo(n).match(/(\d+(?:[.,]\d+)?)\s*(кг|гр?|мл|л|шт)(?![а-я])/),qq=+q||1;
+ if(qq%1!==0)return {qty:Math.round(qq*1000)/1000,unit:'кг'};
+ if(m&&m[2]==='шт')return {qty:(+m[1])*qq,unit:'шт'};
+ if(m){var v=parseFloat(m[1].replace(',','.')),u=m[2]==='гр'?'г':m[2];return {qty:Math.round(v*qq*100)/100,unit:u};}
+ return {qty:qq,unit:'шт'};
+}
+var ri=null;
+function openReceiptItems(rec,items){
+ ri={rec:rec,items:items.map(function(it){var name=cleanName(it.name||'Товар'),pl=guessPlace(name),g=guessQty(name,it.quantity);
+  return {name:name,place:pl,qty:g.qty,unit:g.unit,exp:guessExp(name,pl),sum:(+it.sum||0)/100,on:!/^пакет|пакет-майка|пакет фасов/.test(yo(name))};})};
+ var opts=function(sel){return PLACES.map(function(p){return '<option'+(p===sel?' selected':'')+'>'+p+'</option>';}).join('');};
+ var h='<h2>Товары из чека</h2><p class="note">'+esc(rec.shop||'Чек')+' · '+fmt(rec.date)+' · '+rub(rec.sum)+'. Снимите галочки с того, что не нужно в запасах, и поправьте названия, раздел, количество и срок.</p>';
+ h+=ri.items.map(function(it,i){return '<div class="ri'+(it.on?'':' off')+'" data-i="'+i+'"><input type="checkbox"'+(it.on?' checked':'')+' aria-label="Добавить в запасы"><div class="nm2"><input type="text" value="'+esc(it.name)+'"><small>'+rub(it.sum)+'</small></div><select>'+opts(it.place)+'</select><input type="number" step="any" min="0" inputmode="decimal" value="'+it.qty+'"><span class="u2">'+it.unit+'</span><input type="date" value="'+it.exp+'"></div>';}).join('');
+ h+='<label class="cb"><input type="checkbox" id="riShop" checked>Отметить купленное в списке покупок</label><div class="row"><button type="button" data-a="rx">Только сумму в расходы</button><button type="button" data-a="rok" class="acc">Добавить в запасы</button></div>';
+ $('dlgIn').innerHTML=h;$('dlgIn').className='dlg-in wide';$('dlg').style.display='flex';
+}
+$('dlgIn').addEventListener('change',function(e){var row=e.target.parentNode;if(e.target.type==='checkbox'&&row.className.indexOf('ri')===0)row.className='ri'+(e.target.checked?'':' off');});
+$('dlgIn').addEventListener('click',function(e){
+ var a=e.target.getAttribute('data-a');if(a!=='rok'&&a!=='rx')return;e.stopPropagation();
+ var rec=ri.rec,rows=$('dlgIn').getElementsByClassName('ri'),house=0,food=0,added=0;
+ for(var i=0;i<rows.length;i++){var r=rows[i],it=ri.items[+r.getAttribute('data-i')],inp=r.getElementsByTagName('input'),place=r.getElementsByTagName('select')[0].value;
+  if(place===HOUSE)house+=it.sum;else food+=it.sum;
+  if(a!=='rok'||!inp[0].checked)continue;
+  var name=inp[1].value.trim()||it.name,qty=parseFloat(String(inp[2].value).replace(',','.'))||0,exp=inp[3].value||'';
+  var same=null;db.items.forEach(function(x){if(yo(x.name)===yo(name)&&x.unit===it.unit&&x.place===place)same=x;});
+  if(same){same.qty=Math.round((same.qty+qty)*1000)/1000;if(exp&&(!same.exp||exp<same.exp))same.exp=exp;}
+  else db.items.push({id:uid(),name:name,place:place,qty:qty,unit:it.unit,exp:exp});
+  added++;
+  if($('riShop').checked){var w=yo(name).split(/[^а-яa-z0-9]+/)[0]||'',st=(w.length>=4&&/[аеиоуыэюяйь]$/.test(w))?w.slice(0,-1):w;
+   db.shop.forEach(function(sx){if(!sx.done&&st.length>=3&&yo(sx.name).split(/[^а-яa-z0-9]+/).some(function(t){return t.indexOf(st)===0||st.indexOf(t)===0&&t.length>=3;}))sx.done=true;});}
+ }
+ var k=rec.sum/((house+food)||rec.sum);rec.house=Math.round(house*k*100)/100;rec.food=Math.round((rec.sum-rec.house)*100)/100;rec.n=ri.items.length;
+ db.receipts.push(rec);$('dlg').style.display='none';save();expOff=0;render();
+ qrMsg(a==='rok'?'Чек добавлен: '+rub(rec.sum)+', в запасы — '+added+' '+word(added,'продукт','продукта','продуктов')+'.':'Чек добавлен в расходы: '+rub(rec.sum)+'.');
+},true);
 
 /* ---------- резервная копия ---------- */
 $('bCopy').onclick=function(){var t=$('tBak');t.focus();t.select();try{t.setSelectionRange(0,t.value.length);}catch(e){}var ok=false;try{ok=document.execCommand('copy');}catch(e){}$('bakMsg').textContent=ok?'Скопировано. Вставьте в «Заметки».':'Текст выделен — нажмите «Скопировать» в меню.';};
